@@ -41,9 +41,8 @@ a GPG detached signature (key published in the
 - **Retry any message** from its menu; long turns keep running server-side even if you leave
   the screen — come back and everything is already there
 - **Context meter** above the input: live tokens used / window, straight from server truth
-- **Swarm mode** — a per-session toggle in the chat header: for substantive multi-part work your
-  agent orchestrates a real Kanban Swarm graph (parallel specialist workers → verifier →
-  synthesizer) instead of doing it serially itself; simple asks are still answered normally
+- **Kanban** — your agent's task board, on the phone: open any board, create and assign tasks,
+  follow subtasks and comments, and act on a card without a laptop
 
 ### 📁 Files
 - Send photos/documents to your agent; receive its output as **downloadable file cards**
@@ -71,7 +70,7 @@ a GPG detached signature (key published in the
 
 1. On your computer: install [Hermes Agent](https://hermes-agent.nousresearch.com), then
    [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin) —
-   `python3 -m pip install git+https://github.com/tawaresachin/hermes-mobile-plugin@v0.0.37 && hermes-mobile-plugin install`
+   `python3 -m pip install git+https://github.com/tawaresachin/hermes-mobile-plugin && hermes-mobile-plugin install`
    prints a QR (needs Python 3.10+). The install writes the API key, allows phone access,
    deploys and enables the plugin itself — `hermes plugins list` must say `enabled`.
 2. On your phone: install the latest
