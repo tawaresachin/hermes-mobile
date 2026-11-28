@@ -513,8 +513,11 @@ class ChatViewModel @Inject constructor(
                 else sendMessage(lastUser.content)
             }
             "skills" -> {
-                val json = repository.getJson("/v1/skills")
-                val names = json?.optJSONArray("data")?.let { arr ->
+                // listSkills() tries core /v1/skills and falls back to the
+                // plugin's /api/mobile/skills. Core's route 500s on agents whose
+                // skills_tool dropped include_editorial, so the direct call this
+                // used to make reported "No skills" while the panel listed 76.
+                val names = repository.listSkills().body?.let { arr ->
                     (0 until arr.length()).mapNotNull { i ->
                         arr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }
                     }

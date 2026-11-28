@@ -94,4 +94,35 @@ class KanbanModelsTest {
         assertEquals("Blocked", kanbanStatusLabel("blocked"))
         assertEquals("Done", kanbanStatusLabel("done"))
     }
+
+    @Test
+    fun `mode write failure keeps the reason the plugin sent`() {
+        // The plugin answers a failed config write with HTTP 500 and a body
+        // explaining exactly why (e.g. config.yaml will not parse). Losing that
+        // string behind a bare "HTTP 500" hid the only actionable part.
+        val mode = parseKanbanMode(JSONObject(
+            """{"ok":false,"error":"Could not update Kanban mode: Your settings file has a formatting error (line 1010)"}"""))
+        assertFalse(mode.available)
+        assertTrue(mode.error!!.contains("formatting error (line 1010)"))
+    }
+
+    @Test
+    fun `mode stays disabled after a failed write rather than reporting on`() {
+        // enabled is only ever true when the server actually said so: a failure
+        // body carries no `enabled`, so the switch must snap back to off.
+        val mode = parseKanbanMode(JSONObject("""{"ok":false,"error":"boom"}"""))
+        assertFalse(mode.enabled)
+        assertFalse(mode.dispatchInGateway)
+    }
+
+    @Test
+    fun `mode parses an off response so the toggle is bidirectional`() {
+        val mode = parseKanbanMode(JSONObject(
+            """{"ok":true,"available":true,"enabled":false,"dispatch_in_gateway":false,
+                "explicit":true,"toolsets":["browser","file"]}"""))
+        assertTrue(mode.available)
+        assertFalse(mode.enabled)
+        assertFalse(mode.dispatchInGateway)
+        assertNull(mode.error)
+    }
 }

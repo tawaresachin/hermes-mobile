@@ -654,6 +654,18 @@ class SettingsViewModel @Inject constructor(
             "The gateway returned HTTP $status for $route."
     }
 
+    /** Failure text for a Kanban mode write that produced no parseable body.
+     * A 500 from the plugin still carries a specific `error` string (e.g. the
+     * agent's config.yaml will not parse) and setKanbanMode surfaces that
+     * instead; this covers the statuses where there is no body to read. */
+    private fun kanbanFailure(status: Int): String = when (status) {
+        0 -> "Could not reach the gateway — check the server URL and network."
+        401, 403 -> "Gateway rejected the API key (HTTP $status) — re-pair this device."
+        404 -> "The gateway has no /api/mobile/kanban/mode route — update the hermes-mobile plugin."
+        501, 503 -> "Kanban is not available on this Hermes Agent (HTTP $status)."
+        else -> "Could not update Kanban mode (HTTP $status)."
+    }
+
     // ─── Model providers (Settings card) ───
 
     fun loadProviders() {
@@ -1271,7 +1283,7 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         kanbanUpdating = false,
                         kanban = it.kanban.copy(enabled = !enabled),
-                        kanbanError = "Could not update Kanban mode (HTTP ${res.status}).",
+                        kanbanError = kanbanFailure(res.status),
                     )
                 }
             } else {
