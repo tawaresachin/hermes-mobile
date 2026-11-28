@@ -28,6 +28,12 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.runtime.*
+import com.hermes.mobile.data.swarm.SwarmDecision
+import com.hermes.mobile.data.swarm.SwarmGate
+import com.hermes.mobile.data.swarm.SwarmProbe
+import com.hermes.mobile.data.swarm.SwarmProbeFailure
+import com.hermes.mobile.data.swarm.SwarmSetup
+import com.hermes.mobile.data.swarm.SwarmStatus
 import com.hermes.mobile.network.ServerCommand
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -273,8 +279,189 @@ class ChatViewModel @Inject constructor(
         }
         _currentModel.value = model ?: ""
         _currentProviderSlug.value = slug
+        _swarmEnabled.value = repository.isSwarmForSession(sessionId)
+        maybeWarnSwarmNotReady()
         _contextTotal.value = 0L
         _contextUsed.value = 0L
+    }
+
+    // ── Swarm mode (sticky per session, like the model pick) ──
+    // ON: each run carries SWARM_DIRECTIVE — the agent may split substantive
+    // work into a real Kanban Swarm graph (official `hermes kanban swarm`
+    // CLI + gateway dispatcher). The host must be swarm-ready first, so the
+    // toggle probes the plugin and offers ONE idempotent install instead of
+    // silently promising a swarm that could never run.
+    private val _swarmEnabled = MutableStateFlow(false)
+    val swarmEnabled: StateFlow<Boolean> = _swarmEnabled.asStateFlow()
+
+    /** Host readiness probe; null = not probed yet (see [swarmProbed]). */
+    private val _swarmProbe = MutableStateFlow<SwarmProbe?>(null)
+    val swarmProbe: StateFlow<SwarmProbe?> = _swarmProbe.asStateFlow()
+    val swarmStatus: StateFlow<SwarmStatus?> = _swarmProbe
+        .map { it?.status }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** True once a probe has COMPLETED (even a failing one): distinguishes
+     * "still checking" from "cannot verify", so an early tap never shows a
+     * scary, wrong error. */
+    private val _swarmProbed = MutableStateFlow(false)
+    val swarmProbed: StateFlow<Boolean> = _swarmProbed.asStateFlow()
+
+    /** True while the setup dialog is open (install offer). */
+    private val _swarmSetupPrompt = MutableStateFlow(false)
+    val swarmSetupPrompt: StateFlow<Boolean> = _swarmSetupPrompt.asStateFlow()
+
+    /** Configured but the running gateway has the old dispatcher flag: a
+     * swarm started now would never be picked up, so ask for a restart
+     * instead of switching the toggle on. */
+    private val _swarmRestartPrompt = MutableStateFlow(false)
+    val swarmRestartPrompt: StateFlow<Boolean> = _swarmRestartPrompt.asStateFlow()
+
+    private val _swarmInstalling = MutableStateFlow(false)
+    val swarmInstalling: StateFlow<Boolean> = _swarmInstalling.asStateFlow()
+
+    /** Neutral one-shot confirmation (NOT the red error banner: a successful
+     * setup is good news and "restart the gateway" is an instruction). */
+    private val _swarmNotice = MutableStateFlow<String?>(null)
+    val swarmNotice: StateFlow<String?> = _swarmNotice.asStateFlow()
+
+    fun dismissSwarmNotice() {
+        _swarmNotice.value = null
+    }
+
+    fun refreshSwarmStatus() {
+        viewModelScope.launch {
+            val res = try {
+                repository.swarmStatus()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            val probe = res?.let { SwarmProbe.parse(it.status, it.body) } ?: SwarmProbe.UNKNOWN
+            _swarmProbe.value = probe
+            _swarmProbed.value = true
+            // Feed the send funnel: a host KNOWN to be not-live drops the
+            // directive; unknown keeps the user's own choice.
+            repository.setSwarmHostLive(SwarmGate.hostLiveFor(probe))
+            maybeWarnSwarmNotReady()
+            completePendingSwarmEnable()
+        }
+    }
+
+    /** A session can carry Swarm ON from an older install whose host is no
+     * longer configured (profile removed, dispatcher turned off). Say so ONCE
+     * per app run instead of letting the agent discover it mid-turn. */
+    private var swarmWarned = false
+    private fun maybeWarnSwarmNotReady() {
+        val status = _swarmProbe.value?.status ?: return
+        if (status.live) {
+            swarmWarned = false
+            return
+        }
+        if (!_swarmEnabled.value || swarmWarned) return
+        swarmWarned = true
+        _swarmNotice.value = "Swarm is on for this chat, but your agent isn't configured for it yet — " +
+            "tap the hive icon to set it up."
+    }
+
+    fun setSwarmEnabled(on: Boolean) {
+        if (!on) {
+            _swarmEnabled.value = false
+            _sessionId.value?.let { repository.saveSwarmForSession(it, false) }
+            return
+        }
+        when (SwarmSetup.onEnable(_swarmProbe.value?.status)) {
+            SwarmDecision.ENABLE -> {
+                _swarmEnabled.value = true
+                _sessionId.value?.let { repository.saveSwarmForSession(it, true) }
+            }
+            SwarmDecision.RESTART_REQUIRED -> {
+                // Re-probe first: a restart may already have happened.
+                _swarmRestartPrompt.value = true
+                refreshSwarmStatus()
+            }
+            SwarmDecision.INSTALL_PROMPT -> _swarmSetupPrompt.value = true
+            SwarmDecision.UNSUPPORTED -> {
+                if (!_swarmProbed.value) {
+                    // The probe is still in flight (chat just opened): check
+                    // now instead of blaming the user's plugin/agent.
+                    pendingSwarmEnable = true
+                    _swarmNotice.value = "Checking your agent's Swarm setup…"
+                    refreshSwarmStatus()
+                } else {
+                    val probe = _swarmProbe.value
+                    _errorMessage.value = SwarmSetup.unavailableReason(
+                        probe?.failure ?: SwarmProbeFailure.UNREACHABLE,
+                        probe?.serverError.orEmpty()
+                    )
+                    refreshSwarmStatus()
+                }
+            }
+        }
+    }
+
+    /** Closing the restart dialog RE-PROBES: the user may have restarted the
+     * gateway in the seconds since, and a stale "needs restart" would trap
+     * them in a dialog whose instruction they already followed. */
+    fun dismissSwarmRestart() {
+        _swarmRestartPrompt.value = false
+        refreshSwarmStatus()
+    }
+
+    /** A tap while the first probe is still in flight: apply it as soon as
+     * the probe lands instead of making the user tap twice. */
+    private var pendingSwarmEnable = false
+
+    private fun completePendingSwarmEnable() {
+        if (!pendingSwarmEnable) return
+        pendingSwarmEnable = false
+        if (SwarmSetup.onEnable(_swarmProbe.value?.status) == SwarmDecision.ENABLE) {
+            _swarmEnabled.value = true
+            _sessionId.value?.let { repository.saveSwarmForSession(it, true) }
+            // Not-on is not an error: the notice/dialog reflects the state.
+            _swarmNotice.value = null
+        }
+    }
+
+    fun dismissSwarmSetup() {
+        _swarmSetupPrompt.value = false
+    }
+
+    /** One-time host setup through the plugin (creates the worker profile,
+     * enables the api_server kanban toolset and the gateway dispatcher). */
+    fun installSwarmConfig() {
+        if (_swarmInstalling.value) return
+        _swarmInstalling.value = true
+        viewModelScope.launch {
+            try {
+                val res = try {
+                    repository.installSwarm()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                val probe = res?.let { SwarmProbe.parse(it.status, it.body) } ?: SwarmProbe.UNKNOWN
+                _swarmProbe.value = probe
+                _swarmProbed.value = true
+                repository.setSwarmHostLive(SwarmGate.hostLiveFor(probe))
+                _swarmSetupPrompt.value = false
+                val message = SwarmSetup.installedMessage(probe)
+                if (probe.ready) {
+                    _swarmNotice.value = message
+                    _swarmEnabled.value = true
+                    _sessionId.value?.let { repository.saveSwarmForSession(it, true) }
+                } else if (probe.status?.ready == true && probe.status.restartRequired) {
+                    // Configured, but the running gateway would not dispatch.
+                    _swarmRestartPrompt.value = true
+                } else {
+                    _errorMessage.value = message
+                }
+            } finally {
+                _swarmInstalling.value = false
+            }
+        }
     }
 
     private suspend fun createNewSession() {
@@ -806,6 +993,9 @@ class ChatViewModel @Inject constructor(
             if (savedConfig != null) {
                 val status = repository.checkConnection(savedConfig)
                 _connectionStatus.value = status
+                // Swarm readiness is host-global, so one probe per (re)connect
+                // is enough to label the header toggle honestly.
+                if (status == ConnectionStatus.CONNECTED) refreshSwarmStatus()
             } else {
                 _connectionStatus.value = ConnectionStatus.DISCONNECTED
             }
@@ -1766,6 +1956,27 @@ fun ChatScreen(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                // Swarm mode toggle for THIS session (icon-only, vertically
+                // centered — matches the layout before the 8191f9c "header
+                // declutter"). Enabling it on an unconfigured agent offers the
+                // one-time plugin install instead of silently doing nothing.
+                val swarmOn by vm.swarmEnabled.collectAsState()
+                val swarmProbe by vm.swarmProbe.collectAsState()
+                // ON but the last probe said the host cannot run it: keep the
+                // pill muted (the directive is dropped too) rather than
+                // advertising a swarm that would never dispatch.
+                val swarmActive = SwarmGate.shouldSendSwarm(
+                    swarmOn, swarmProbe?.status?.let { it.ready && !it.restartRequired }
+                )
+                IconToggleButton(checked = swarmOn, onCheckedChange = { vm.setSwarmEnabled(it) }) {
+                    Icon(
+                        imageVector = Icons.Filled.Hive,
+                        contentDescription = if (swarmOn && !swarmActive) {
+                            "Swarm mode on, agent not ready"
+                        } else "Swarm mode",
+                        tint = if (swarmActive) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 // Search
                 IconButton(onClick = { showSearch = !showSearch; searchQuery = "" }) {
                     Icon(
@@ -1929,6 +2140,24 @@ fun ChatScreen(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 ) { Text(err) }
+            }
+            // Swarm setup confirmation (neutral, not the red error banner).
+            val swarmNotice by vm.swarmNotice.collectAsState()
+            // Same top-center slot as the error banner: never stack them.
+            swarmNotice?.takeIf { errorMessage == null }?.let { note ->
+                LaunchedEffect(note) {
+                    kotlinx.coroutines.delay(6000)
+                    vm.dismissSwarmNotice()
+                }
+                Snackbar(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    action = { TextButton(onClick = { vm.dismissSwarmNotice() }) { Text("OK") } },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) { Text(note) }
             }
             // Faded Hermes watermark — same on every screen (shared component)
             HermesWatermark()
@@ -2435,6 +2664,30 @@ fun ChatScreen(
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 },
                 onDismiss = { showAttachSheet = false }
+            )
+        }
+
+        // ── Swarm setup (one-time host configuration through the plugin) ──
+        val swarmPrompt by vm.swarmSetupPrompt.collectAsState()
+        val swarmRestart by vm.swarmRestartPrompt.collectAsState()
+        val swarmStatus by vm.swarmStatus.collectAsState()
+        if (swarmPrompt) {
+            SwarmSetupDialog(
+                status = swarmStatus,
+                installing = vm.swarmInstalling.collectAsState().value,
+                onInstall = { vm.installSwarmConfig() },
+                onDismiss = { vm.dismissSwarmSetup() }
+            )
+        }
+        if (swarmRestart) {
+            AlertDialog(
+                onDismissRequest = { vm.dismissSwarmRestart() },
+                icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = HermesPrimary) },
+                title = { Text("Restart your gateway") },
+                text = { Text(SwarmSetup.restartReason()) },
+                confirmButton = {
+                    TextButton(onClick = { vm.dismissSwarmRestart() }) { Text("OK") }
+                }
             )
         }
 
@@ -2975,6 +3228,56 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
             )
         }
     }
+}
+
+/** One-time Swarm setup sheet: what is missing on the agent and the single
+ * idempotent action that fixes it (the plugin creates the worker profile and
+ * turns the Kanban dispatcher on). */
+@Composable
+private fun SwarmSetupDialog(
+    status: SwarmStatus?,
+    installing: Boolean,
+    onInstall: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!installing) onDismiss() },
+        icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = HermesPrimary) },
+        title = { Text("Set up Swarm mode") },
+        text = {
+            Column {
+                Text(
+                    SwarmSetup.installReason(status),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    "One tap installs it on your agent: hermes-mobile-plugin creates a \"swarm\" " +
+                        "worker profile, turns the kanban toolset on for chat sessions and enables the " +
+                        "gateway dispatcher. Cards run on your own gateway, and every card is a " +
+                        "separate model run — a swarm costs more tokens than one answer.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onInstall, enabled = !installing) {
+                if (installing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = HermesPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text(if (installing) "Setting up…" else "Set up now")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !installing) { Text("Cancel") }
+        }
+    )
 }
 
 /** Telegram-style forward dialog: pick the target session. */

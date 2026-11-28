@@ -291,6 +291,10 @@ auto-approve, dark theme, caveman/terse.
   event parsing.
 - `RunController` beyond the class header (constants, `LiveTurn`, contract) was not fully read.
 - Room schema version / migration history lives in `app/schemas/` — check before editing entities.
-- README mentions Swarm mode, per-session model picker and slash commands; the UI entry points were
-  not traced end-to-end.
+- Swarm mode is traced end-to-end: the chat-header toggle (`Icons.Filled.Hive`, per-session pref)
+  appends `TurnText.SWARM_DIRECTIVE` at the RunController funnel only while `SwarmGate` says the
+  host has not been seen to be not-live, and the host side is installed by the plugin's
+  `/api/mobile/kanban/swarm[/install]` routes. Covered by `SwarmConfigTest`, the plugin's kanban
+  route tests, and a live `hermes kanban swarm` graph whose worker cards ran on this box
+  (`~/.hermes/kanban/logs/`).
 - `docs/` also contains screenshots and possibly design notes not covered here.

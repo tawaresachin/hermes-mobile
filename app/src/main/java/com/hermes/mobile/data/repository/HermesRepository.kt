@@ -863,6 +863,18 @@ class HermesRepository @Inject constructor(
 
     fun saveModelForSession(sessionId: String, modelId: String, providerSlug: String) =
         apiService.saveModelForSession(sessionId, modelId, providerSlug)
+
+    fun isSwarmForSession(sessionId: String): Boolean = apiService.isSwarmForSession(sessionId)
+    fun saveSwarmForSession(sessionId: String, on: Boolean) =
+        apiService.saveSwarmForSession(sessionId, on)
+
+    /** Host-readiness cache consulted by the send funnel (SwarmGate). */
+    fun setSwarmHostLive(live: Boolean?) = apiService.setSwarmHostLive(live)
+
+    // ─── Swarm configuration (plugin /api/mobile/kanban/swarm*) ───
+    suspend fun swarmStatus() = apiService.swarmStatus()
+    suspend fun installSwarm() = apiService.installSwarm()
+
     // ─── Kanban (agent-side board; plugin /api/mobile/kanban/*) ───
     suspend fun kanbanMode() = apiService.kanbanMode()
     suspend fun setKanbanMode(enabled: Boolean) = apiService.setKanbanMode(enabled)

@@ -35,6 +35,7 @@ inbox/
 capture/
 craft-anything-repo/
 investigation.cany/
+*.cany/
 usage.json
 dsh-subagent-opencode/
 qa_evidence/

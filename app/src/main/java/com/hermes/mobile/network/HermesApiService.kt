@@ -179,6 +179,33 @@ class HermesApiService @Inject constructor(
             .apply()
     }
 
+    // ── Per-session Swarm mode ──
+    // ON = the run carries SWARM_DIRECTIVE: the agent may split substantive
+    // work into a real Kanban Swarm graph (official CLI + gateway
+    // dispatcher). Sticky per session like the model pick.
+    fun isSwarmForSession(sessionId: String): Boolean =
+        prefs.getBoolean("session_swarm:$sessionId", false)
+
+    fun saveSwarmForSession(sessionId: String, on: Boolean) {
+        prefs.edit().putBoolean("session_swarm:$sessionId", on).apply()
+    }
+
+    /** Last known host readiness (null = never probed). The send funnel reads
+     * it so a session left ON cannot keep promising a swarm after the host
+     * lost its configuration: retry, queue drain and voice all pass here. */
+    @Volatile
+    private var swarmHostLive: Boolean? = null
+
+    fun setSwarmHostLive(live: Boolean?) {
+        swarmHostLive = live
+    }
+
+    /** Swarm directive for THIS run: session pref AND host not known-not-live. */
+    fun isSwarmUsable(sessionId: String): Boolean =
+        com.hermes.mobile.data.swarm.SwarmGate.shouldSendSwarm(
+            isSwarmForSession(sessionId), swarmHostLive
+        )
+
     /** Purge every per-session key this class owns. Called on session
      * delete — without it, srv_session:/session_model(:_slug)/session_swarm
      * entries for dead sessions accumulate in prefs forever. */
@@ -1284,6 +1311,18 @@ class HermesApiService @Inject constructor(
     suspend fun kanbanEvents(since: Long, board: String? = null, limit: Int = 200): FetchResult<JSONObject> =
         getJsonResult("/api/mobile/kanban/events?since=$since&limit=$limit" +
             (board?.takeIf { it.isNotBlank() }?.let { "&board=${q(it)}" } ?: ""))
+
+    // ─── Swarm configuration (plugin /api/mobile/kanban/swarm*) ───
+    // Kanban Swarm v1 is native to the agent but needs host-side setup: a
+    // worker profile the dispatcher may spawn, the api_server kanban toolset
+    // and kanban.dispatch_in_gateway. The plugin installs that on request, so
+    // the phone can re-introduce Swarm mode without a laptop.
+
+    suspend fun swarmStatus(): FetchResult<JSONObject> =
+        getJsonResult("/api/mobile/kanban/swarm")
+
+    suspend fun installSwarm(): FetchResult<JSONObject> =
+        postJsonResult("/api/mobile/kanban/swarm/install", JSONObject())
 
     /** POST $path with a JSON body (Bearer auth). Null on any failure;
      * HTTP errors surface the parsed body when it is JSON (the plugin's

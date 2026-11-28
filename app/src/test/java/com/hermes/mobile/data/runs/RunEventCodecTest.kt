@@ -3,6 +3,7 @@ package com.hermes.mobile.data.runs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -179,6 +180,22 @@ class TurnTextTest {
         assertTrue(off == TurnText.MEDIA_DIRECTIVE)
         assertTrue(on.startsWith(TurnText.TERSE_DIRECTIVE))
         assertTrue(on.endsWith(TurnText.MEDIA_DIRECTIVE))
+    }
+
+    @Test fun swarmDirectiveRidesOnlySwarmSessions() {
+        // Swarm mode is opt-in per session: the directive must never leak into
+        // a normal turn (it changes how the agent plans the whole task).
+        assertTrue(TurnText.SWARM_DIRECTIVE.startsWith("SWARM MODE"))
+        assertTrue(TurnText.SWARM_DIRECTIVE.contains("hermes kanban swarm"))
+        assertTrue(TurnText.SWARM_DIRECTIVE.contains("delegate_task is NOT swarm mode"))
+        assertTrue(TurnText.buildInstructions(false, swarm = false) == TurnText.MEDIA_DIRECTIVE)
+        assertFalse(TurnText.buildInstructions(true, swarm = false).contains("SWARM MODE"))
+        val swarmOff = TurnText.buildInstructions(true, swarm = false)
+        val swarmOn = TurnText.buildInstructions(true, swarm = true)
+        assertTrue(swarmOn == swarmOff + "\n\n" + TurnText.SWARM_DIRECTIVE)
+        assertTrue(swarmOn.endsWith(TurnText.SWARM_DIRECTIVE))
+        // Byte-stable for the same inputs (the prompt cache depends on it).
+        assertTrue(TurnText.buildInstructions(true, true) == swarmOn)
     }
 
     @Test fun statusJsonShape() {

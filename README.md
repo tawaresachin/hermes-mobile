@@ -41,6 +41,12 @@ a GPG detached signature (key published in the
 - **Retry any message** from its menu; long turns keep running server-side even if you leave
   the screen — come back and everything is already there
 - **Context meter** above the input: live tokens used / window, straight from server truth
+- **Swarm mode** — a per-session toggle in the chat header: for substantive multi-part work your
+  agent orchestrates a real Kanban Swarm graph (parallel specialist workers → verifier →
+  synthesizer) instead of doing it serially itself; simple asks are still answered normally.
+  If your agent isn't configured for it yet, the app offers a one-tap install through
+  [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin) — it creates the
+  worker profile and enables the gateway dispatcher, so Swarm works without a laptop
 - **Kanban** — your agent's task board, on the phone: open any board, create and assign tasks,
   follow subtasks and comments, and act on a card without a laptop
 
