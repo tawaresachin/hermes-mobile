@@ -47,6 +47,7 @@ internal val SLASH_COMMANDS = listOf(
     SlashCommand("/retry", "Resend the last message"),
     SlashCommand("/steer", "Inject into the running reply (else it queues)"),
     SlashCommand("/skills", "Installed Hermes skills (server)"),
+    SlashCommand("/opencode", "Delegate to OpenCode CLI (server)"),
     SlashCommand("/tools", "Enabled toolsets (server)"),
     SlashCommand("/usage", "Server token ledger totals"),
     SlashCommand("/queue", "Queue text for the next turn"),

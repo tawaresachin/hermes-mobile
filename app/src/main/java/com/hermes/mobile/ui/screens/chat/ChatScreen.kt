@@ -713,6 +713,16 @@ class ChatViewModel @Inject constructor(
                       else "Skills (${names.size}): " + names.take(25).joinToString(", ") +
                            if (names.size > 25) " …" else "")
             }
+            "opencode" -> {
+                // Delegates to the opencode skill via server resolution.
+                // The skill dispatches to the subagent_opencode provider.
+                val expanded = repository.resolveSkillCommand("/" + cmd, arg)
+                if (expanded != null) {
+                    sendMessage(expanded, bypassSlash = true, displayText = raw)
+                } else {
+                    sendMessage(raw, bypassSlash = true)
+                }
+            }
             "version" -> {
                 val status = repository.getJson("/health")
                 val pkg = try {
