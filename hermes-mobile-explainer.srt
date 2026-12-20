@@ -1,0 +1,29 @@
+1
+00:00:00,000 --> 00:00:03,000
+hermes-mobile — Quick Walkthrough
+Live demo with a real Hermes Agent
+
+2
+00:00:03,000 --> 00:00:09,000
+Home: see connection status and recent sessions at a glance.
+
+3
+00:00:09,000 --> 00:00:17,000
+Settings shows the app connected to a real local Hermes Agent gateway.
+
+4
+00:00:17,000 --> 00:00:27,000
+Open Chat and send a simple prompt to the live agent.
+
+5
+00:00:27,000 --> 00:00:51,000
+The Hermes Agent responds live in the chat.
+
+6
+00:00:51,000 --> 00:01:06,300
+Explore a key feature: the Kanban board for tracking tasks.
+
+7
+00:01:06,300 --> 00:01:09,300
+Install hermes-mobile and pair with your Hermes Agent.
+github.com/tawaresachin/hermes-mobile
