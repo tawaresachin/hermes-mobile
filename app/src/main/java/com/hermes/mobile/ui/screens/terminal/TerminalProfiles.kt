@@ -102,7 +102,7 @@ object TerminalProfileStore {
         }
         writeProfiles(context, list)
         // Secret material for the deleted profile goes with it.
-        val sp = SecurePrefs.get(context, PREFS)
+        val sp = SecurePrefs.get(context, PREFS).prefs
         sp.edit()
             .remove(profile.credentialKey())
             .remove("keybytes|" + profile.credentialKey())
@@ -119,21 +119,21 @@ object TerminalProfileStore {
     // ── passwords (encrypted) ──
 
     fun storePassword(context: Context, profile: TerminalProfile, password: String) {
-        SecurePrefs.get(context, PREFS).edit()
+        SecurePrefs.get(context, PREFS).prefs.edit()
             .putString(profile.credentialKey(), password)
             .apply()
     }
 
     fun storedPassword(context: Context, profile: TerminalProfile): String? =
         try {
-            SecurePrefs.get(context, PREFS).getString(profile.credentialKey(), null)
+            SecurePrefs.get(context, PREFS).prefs.getString(profile.credentialKey(), null)
         } catch (_: Exception) {
             null
         }
 
     /** Drop an orphaned encrypted password (profile switched to key auth). */
     fun clearPassword(context: Context, profile: TerminalProfile) {
-        SecurePrefs.get(context, PREFS).edit()
+        SecurePrefs.get(context, PREFS).prefs.edit()
             .remove(profile.credentialKey())
             .apply()
     }
@@ -163,7 +163,7 @@ object TerminalProfileStore {
         require(
             head.startsWith("-----BEGIN") || head.startsWith("PuTTY-Gen-Key")
         ) { "not a recognized private key file" }
-        val sp = SecurePrefs.get(context, PREFS)
+        val sp = SecurePrefs.get(context, PREFS).prefs
         sp.edit()
             .putString("keybytes|" + profile.credentialKey(),
                 java.util.Base64.getEncoder().encodeToString(keyBytes))
@@ -174,7 +174,7 @@ object TerminalProfileStore {
 
     fun storedKeyAuth(context: Context, profile: TerminalProfile): KeyAuth? =
         try {
-            val sp = SecurePrefs.get(context, PREFS)
+            val sp = SecurePrefs.get(context, PREFS).prefs
             val b64 = sp.getString("keybytes|" + profile.credentialKey(), null)
                 ?: return null
             val bytes = java.util.Base64.getDecoder().decode(b64)
@@ -187,7 +187,7 @@ object TerminalProfileStore {
         }
 
     fun clearKeyAuth(context: Context, profile: TerminalProfile) {
-        val sp = SecurePrefs.get(context, PREFS)
+        val sp = SecurePrefs.get(context, PREFS).prefs
         sp.edit()
             .remove("keybytes|" + profile.credentialKey())
             .remove("keypass|" + profile.credentialKey())

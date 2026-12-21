@@ -2,8 +2,10 @@ package com.hermes.mobile.security
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.hermes.mobile.DiagLog
 
 /**
  * Encrypted SharedPreferences for SECRETS ONLY (auth tokens, device
@@ -14,13 +16,61 @@ import androidx.security.crypto.MasterKey
  * plain MODE_PRIVATE so the app NEVER crashes — a degraded-but-working
  * store beats a crash. New installs get full encryption; devices where
  * encryption is unavailable get the plain fallback.
+ *
+ * When encryption is NOT available, the caller should be notified so it can
+ * warn the user about insecure storage.
  */
 object SecurePrefs {
 
     /** Prefs name used for the auto-paired device account credentials. */
     const val DEVICE_PREFS = "hermes_device"
 
-    fun get(context: Context, name: String): SharedPreferences {
+    /** Result wrapper that indicates whether encryption succeeded. */
+    data class Result(
+        val prefs: SharedPreferences,
+        val isEncrypted: Boolean,
+        val failureReason: String? = null
+    )
+
+    /**
+     * Get secure preferences, noting whether they are encrypted.
+     *
+     * @param context Application context
+     * @param name Preferences file name
+     * @return Result containing the SharedPreferences and encryption status
+     */
+    fun get(context: Context, name: String): Result {
+        return try {
+            val masterKey = MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            val prefs = EncryptedSharedPreferences.create(
+                context,
+                name,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+            Result(prefs, isEncrypted = true)
+        } catch (t: Exception) {
+            // MIUI/Xiaomi key-store failure or a pre-existing plain file —
+            // never let crypto break the app. Return the reason so callers can
+            // warn users about insecure plaintext storage.
+            val reason = "${t.javaClass.simpleName}: ${t.message}"
+            val plainPrefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            Result(
+                prefs = plainPrefs,
+                isEncrypted = false,
+                failureReason = reason
+            )
+        }
+    }
+
+    /**
+     * Legacy method for backward compatibility. Use [get] instead to know
+     * whether encryption is available.
+     */
+    fun getLegacy(context: Context, name: String): SharedPreferences {
         return try {
             val masterKey = MasterKey.Builder(context)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -32,12 +82,12 @@ object SecurePrefs {
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
-        } catch (t: Exception) {
+        } catch (t: Throwable) {
             // MIUI/Xiaomi key-store failure or a pre-existing plain file —
             // never let crypto break the app. Flag the downgrade so a
             // maintainer sees it in the diag log instead of it being silent.
             try {
-                com.hermes.mobile.DiagLog.w(
+                DiagLog.w(
                     "SEC",
                     "EncryptedSharedPreferences unavailable for '$name' — plain fallback: ${t.javaClass.simpleName}: ${t.message}"
                 )

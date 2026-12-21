@@ -60,8 +60,8 @@ class HermesApiService @Inject constructor(
             val base = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_BASE_URL, null) ?: return null
             val key = try {
-                com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
-                    .getString(KEY_API_KEY, "") ?: ""
+                val result = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
+                result.prefs.getString(KEY_API_KEY, "") ?: ""
             } catch (_: Exception) {
                 ""
             }
@@ -268,7 +268,7 @@ class HermesApiService @Inject constructor(
     // EncryptedSharedPreferences (KeyStore init + file decrypt) - doing
     // that on EVERY access was blocking the Main thread on each 5s poll.
     private val secretPrefs: SharedPreferences by lazy {
-        com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
+        com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME).prefs
     }
 
     fun updateConfig(cfg: ServerConfig) {
@@ -850,11 +850,10 @@ class HermesApiService @Inject constructor(
     suspend fun fetchModelOptions(): ModelListResponse? {
         val cfg = config ?: getConfig()
         val base = cfg?.baseUrl?.takeIf { it.isNotBlank() } ?: return null
-        val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
         return withContext(Dispatchers.IO) {
             try {
                 val builder = Request.Builder().url("$base/api/model/options").get()
-                if (key.isNotBlank()) builder.header("Authorization", "Bearer $key")
+                // AuthInterceptor handles Authorization header
                 client.newCall(builder.build()).execute().use { response ->
                     if (!response.isSuccessful) return@use null
                     val json = JSONObject(response.body?.string() ?: return@use null)
@@ -1173,7 +1172,6 @@ class HermesApiService @Inject constructor(
     suspend fun fetchServerUsage(): ServerUsage? {
         val cfg = config ?: getConfig()
         val base = cfg?.baseUrl?.takeIf { it.isNotBlank() } ?: return null
-        val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
         return withContext(Dispatchers.IO) {
             try {
                 var offset = 0
@@ -1184,7 +1182,7 @@ class HermesApiService @Inject constructor(
                 for (page in 0 until 5) {
                     val url = "$base/api/sessions?limit=200&offset=$offset"
                     val builder = Request.Builder().url(url).get()
-                    if (key.isNotBlank()) builder.header("Authorization", "Bearer $key")
+                    // AuthInterceptor handles Authorization header
                     client.newCall(builder.build()).execute().use { response ->
                         if (!response.isSuccessful) return@use
                         val json = JSONObject(response.body?.string() ?: return@use)
@@ -1237,10 +1235,9 @@ class HermesApiService @Inject constructor(
         // Config resolution decrypts prefs; keep it off Main with the call.
         val cfg = config ?: getConfig()
         val base = cfg?.baseUrl?.takeIf { it.isNotBlank() } ?: return@withContext null
-        val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
         try {
             val builder = Request.Builder().url(base.trimEnd('/') + path).get()
-            if (key.isNotBlank()) builder.header("Authorization", "Bearer $key")
+            // AuthInterceptor handles Authorization header
             client.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 JSONObject(resp.body?.string() ?: return@use null)
@@ -1256,10 +1253,9 @@ class HermesApiService @Inject constructor(
         val cfg = config ?: getConfig()
         val base = cfg?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
-        val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
         try {
             val builder = Request.Builder().url(base.trimEnd('/') + path).get()
-            if (key.isNotBlank()) builder.header("Authorization", "Bearer $key")
+            // AuthInterceptor handles Authorization header
             client.newCall(builder.build()).execute().use { resp ->
                 val json = resp.body?.string()?.let { runCatching { JSONObject(it) }.getOrNull() }
                 FetchResult(json, resp.code)
@@ -1338,11 +1334,10 @@ class HermesApiService @Inject constructor(
             val cfg = config ?: getConfig()
             val base = cfg?.baseUrl?.takeIf { it.isNotBlank() }
                 ?: return@withContext FetchResult(null, 0)
-            val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
             try {
                 val rb = Request.Builder().url(base.trimEnd('/') + path)
                     .header("Content-Type", "application/json")
-                if (key.isNotBlank()) rb.header("Authorization", "Bearer $key")
+                // AuthInterceptor handles Authorization header
                 val reqBody = body?.toString()?.toRequestBody(jsonMediaType)
                 when (method) {
                     // DELETE is genuinely body-less; sending `{}` made some

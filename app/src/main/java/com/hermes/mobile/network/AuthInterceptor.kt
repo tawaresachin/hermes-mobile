@@ -1,6 +1,7 @@
 package com.hermes.mobile.network
 
 import android.content.Context
+import com.hermes.mobile.DiagLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -29,10 +30,25 @@ class AuthInterceptor @Inject constructor(
      * SharedPreferences instances are internally thread-safe and live-view
      * updates, so one cached instance stays correct after pairing/logout.
      * The API key is cached in memory and refreshed on logout/pairing. */
-    private val securePrefs by lazy {
+    private var securePrefsResult: com.hermes.mobile.security.SecurePrefs.Result? = null
+    private var isEncryptionAvailable: Boolean = false
+
+    init {
+        loadSecurePrefs()
+    }
+
+    private fun loadSecurePrefs() {
         try {
-            com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
-        } catch (_: Exception) { null }
+            securePrefsResult = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
+            isEncryptionAvailable = securePrefsResult?.isEncrypted ?: false
+            if (!isEncryptionAvailable) {
+                // Warn about plaintext storage - the key is sensitive
+                DiagLog.w("SEC", "SecurePrefs using plaintext storage: ${securePrefsResult?.failureReason}")
+            }
+        } catch (e: Exception) {
+            isEncryptionAvailable = false
+            DiagLog.e("SEC", "Failed to initialize SecurePrefs: ${e.message}")
+        }
     }
 
     /** In-memory key cache. Refreshed when updateApiKey() is called
@@ -47,7 +63,7 @@ class AuthInterceptor @Inject constructor(
 
     private fun readApiKey(): String {
         cachedApiKey?.let { return it }
-        val prefs = securePrefs?.getString(KEY_API_KEY, "").orEmpty()
+        val prefs = securePrefsResult?.prefs?.getString(KEY_API_KEY, "") ?: ""
         if (prefs.isNotBlank()) { cachedApiKey = prefs; return prefs }
         val plain = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val legacy = plain.getString(KEY_API_KEY, "") ?: ""
