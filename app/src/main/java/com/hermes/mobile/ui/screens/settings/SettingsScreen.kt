@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.hermes.mobile.security.SecurePrefs.EncryptionStatus
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,6 +243,41 @@ fun SettingsScreen(
                     .verticalScroll(scrollState)
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp)
             ) {
+
+            // ─── 0. SECURITY WARNING (M6) ───
+            // Show when encryption is unavailable (plaintext fallback for MIUI/Xiaomi, etc.)
+            if (uiState.encryptionStatus is EncryptionStatus.Unavailable) {
+                val reason = (uiState.encryptionStatus as EncryptionStatus.Unavailable).reason
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Warning, null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Security Warning",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "API key stored in plaintext due to: $reason. " +
+                                    "This is insecure. Consider a different device or contact the app developer.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
 
             // ─── 1. CONNECTION (merged — URL + QR + Test + Refresh) ───
             SettingsSection("Connection") {

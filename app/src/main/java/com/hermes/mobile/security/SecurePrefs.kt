@@ -6,6 +6,9 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.hermes.mobile.DiagLog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Encrypted SharedPreferences for SECRETS ONLY (auth tokens, device
@@ -45,6 +48,22 @@ object SecurePrefs {
         val failureReason: String? = null
     )
 
+    /** Mutable state for encryption availability (observed by Settings). */
+    private val _encryptionStatus = MutableStateFlow<EncryptionStatus>(EncryptionStatus.Available)
+
+    /** Public state flow that Settings can observe for encryption status. */
+    val encryptionStatus: StateFlow<EncryptionStatus> = _encryptionStatus.asStateFlow()
+
+    /** Encrypted storage status. */
+    sealed class EncryptionStatus {
+        object Available : EncryptionStatus() {
+            override fun toString() = "Available"
+        }
+        data class Unavailable(val reason: String) : EncryptionStatus() {
+            override fun toString() = "Unavailable: $reason"
+        }
+    }
+
     /**
      * Get secure preferences, noting whether they are encrypted.
      *
@@ -64,6 +83,8 @@ object SecurePrefs {
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
+            // Update state flow to indicate encryption is available
+            _encryptionStatus.value = EncryptionStatus.Available
             Result(prefs, isEncrypted = true)
         } catch (t: Exception) {
             // MIUI/Xiaomi key-store failure or a pre-existing plain file —
@@ -73,6 +94,8 @@ object SecurePrefs {
             val plainPrefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
             // Notify via callback so UI can show warning to user
             plaintextWarningCallback?.invoke("Secure storage failed: $reason. Using plaintext.")
+            // Update state flow to indicate encryption is unavailable
+            _encryptionStatus.value = EncryptionStatus.Unavailable(reason)
             Result(
                 prefs = plainPrefs,
                 isEncrypted = false,

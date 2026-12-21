@@ -33,32 +33,45 @@ class AuthInterceptor @Inject constructor(
      * SharedPreferences instances are internally thread-safe and live-view
      * updates, so one cached instance stays correct after pairing/logout.
      * The API key is cached in memory and refreshed on logout/pairing. */
+    @Volatile
     private var securePrefsResult: com.hermes.mobile.security.SecurePrefs.Result? = null
+    @Volatile
     private var isEncryptionAvailable: Boolean = false
+    @Volatile
+    private var encryptionFailureReason: String? = null
 
     init {
         loadSecurePrefs()
     }
 
+    /** Load secure preferences and report encryption status. */
     private fun loadSecurePrefs() {
         try {
-            // Set up the plaintext warning callback to show UI warning
-            com.hermes.mobile.security.SecurePrefs.setPlaintextWarningCallback { reason ->
-                DiagLog.w("SEC", "SecurePrefs: $reason")
-                // TODO: Show user-facing warning in UI (Settings screen)
-            }
             securePrefsResult = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
             isEncryptionAvailable = securePrefsResult?.isEncrypted ?: false
+            encryptionFailureReason = securePrefsResult?.failureReason
             if (!isEncryptionAvailable) {
                 // Warn about plaintext storage - the key is sensitive
-                DiagLog.w("SEC", "SecurePrefs using plaintext storage: ${securePrefsResult?.failureReason}")
-                // TODO: Show user-facing alert in Settings screen about insecure key storage
+                DiagLog.w("SEC", "SecurePrefs using plaintext storage: $encryptionFailureReason")
             }
         } catch (e: Exception) {
             isEncryptionAvailable = false
+            encryptionFailureReason = "${e.javaClass.simpleName}: ${e.message}"
             DiagLog.e("SEC", "Failed to initialize SecurePrefs: ${e.message}")
         }
     }
+
+    /** Check if encryption is available for secure key storage.
+     * Returns true when API key and device tokens are AES256-GCM encrypted.
+     * Returns false when using plaintext fallback (MIUI/Xiaomi, legacy install, etc.).
+     * The Settings screen should warn the user when this returns false.
+     */
+    fun isEncryptionAvailable(): Boolean = isEncryptionAvailable
+
+    /** Get the reason why encryption is not available, if applicable.
+     * Returns null when encryption is working, or a reason string when using plaintext.
+     */
+    fun getEncryptionFailureReason(): String? = encryptionFailureReason
 
     /** In-memory key cache. Refreshed when updateApiKey() is called
      * (pairing/logout), not on every request. Also caches device tokens. */

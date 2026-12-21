@@ -8,10 +8,14 @@ import androidx.lifecycle.viewModelScope
 import com.hermes.mobile.data.model.ConnectionStatus
 import com.hermes.mobile.data.model.ServerConfig
 import com.hermes.mobile.data.repository.HermesRepository
+import com.hermes.mobile.network.AuthInterceptor
 import com.hermes.mobile.network.FetchResult
+import com.hermes.mobile.security.SecurePrefs
+import com.hermes.mobile.security.SecurePrefs.EncryptionStatus
 import com.hermes.mobile.ui.screens.kanban.KanbanMode
 import com.hermes.mobile.ui.screens.kanban.parseKanbanMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -203,6 +207,8 @@ data class SettingsUiState(
     val kanbanLoading: Boolean = false,
     val kanbanUpdating: Boolean = false,
     val kanbanError: String? = null,
+    // Encryption status (M6) — shows warning when using plaintext storage
+    val encryptionStatus: EncryptionStatus = EncryptionStatus.Available,
 )
 
 @HiltViewModel
@@ -331,6 +337,12 @@ class SettingsViewModel @Inject constructor(
     }
 
     init {
+        // Load encryption status from SecurePrefs (M6)
+        viewModelScope.launch {
+            SecurePrefs.encryptionStatus.collect { status ->
+                _uiState.update { it.copy(encryptionStatus = status) }
+            }
+        }
         // Load saved config
         val saved = repository.getSavedConfig()
         if (saved != null) {
