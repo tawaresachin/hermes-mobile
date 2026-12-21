@@ -510,16 +510,17 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
     LaunchedEffect(Unit) {
         val existing = GatewayPtyClient.current ?: return@LaunchedEffect
         if (!existing.isOpen) return@LaunchedEffect
-        val creds = HermesApiService.staticPtyCredentials(context)
-        if (creds == null || !existing.matches(creds.first, creds.second)) {
+        val creds = HermesApiService.staticPtyHttpClient(context)
+        if (creds == null || !existing.matches(creds.first)) {
             existing.close()
             return@LaunchedEffect
         }
+        val (base, client) = creds
         gw = existing
         connected = true
         running = false
         error = ""
-        gatewayInfo = fetchGatewayPtyInfo(creds.first, creds.second)
+        gatewayInfo = fetchGatewayPtyInfo(base, client)
         existing.attach(gatewayCallback(existing))
         webState.geometry()?.let { (c, r) -> existing.resize(c, r) }
     }
@@ -528,22 +529,21 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
     // from the configured server (Settings). One live shell per
     // process; output streams straight into the terminal WebView.
     fun connectGateway() {
-        val creds = HermesApiService.staticPtyCredentials(context)
+        val creds = HermesApiService.staticPtyHttpClient(context)
         if (creds == null || creds.first.isBlank()) {
             error = "Set the server connection in Settings first."
             return
         }
-        val (base, key) = creds
+        val (base, client) = creds
         gatewayInfo = null                      // never flash a previous host
-        scope.launch { gatewayInfo = fetchGatewayPtyInfo(base, key) }
+        scope.launch { gatewayInfo = fetchGatewayPtyInfo(base, client) }
         gw?.close()                            // defensive: no orphan session
         // The WebView reports real cols/rows once laid out; before that
         // (fresh launch) use the device estimate.
         val (cols, rows) = webState.geometry() ?: ptyGeometry(context)
-        val client = GatewayPtyClient(base, key)
-        gw = client
+        gw = GatewayPtyClient(base, client)
         running = true
-        client.connect(cols, rows, gatewayCallback(client))
+        gw?.connect(cols, rows, gatewayCallback(gw!!))
     }
 
     val trust = remember { TrustPrompt() }

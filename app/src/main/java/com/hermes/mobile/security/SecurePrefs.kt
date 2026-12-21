@@ -25,7 +25,20 @@ object SecurePrefs {
     /** Prefs name used for the auto-paired device account credentials. */
     const val DEVICE_PREFS = "hermes_device"
 
-    /** Result wrapper that indicates whether encryption succeeded. */
+    /** Global warning callback for plaintext fallback (set by AuthInterceptor). */
+    private var plaintextWarningCallback: ((String) -> Unit)? = null
+
+    /**
+     * Set the callback that will be invoked when plaintext fallback is used.
+     * This should be called once at app startup from the Application class.
+     */
+    fun setPlaintextWarningCallback(callback: (String) -> Unit) {
+        plaintextWarningCallback = callback
+    }
+
+    /**
+     * Result wrapper that indicates whether encryption succeeded.
+     */
     data class Result(
         val prefs: SharedPreferences,
         val isEncrypted: Boolean,
@@ -58,6 +71,8 @@ object SecurePrefs {
             // warn users about insecure plaintext storage.
             val reason = "${t.javaClass.simpleName}: ${t.message}"
             val plainPrefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            // Notify via callback so UI can show warning to user
+            plaintextWarningCallback?.invoke("Secure storage failed: $reason. Using plaintext.")
             Result(
                 prefs = plainPrefs,
                 isEncrypted = false,

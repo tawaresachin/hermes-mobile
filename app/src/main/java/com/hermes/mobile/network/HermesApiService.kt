@@ -54,18 +54,21 @@ class HermesApiService @Inject constructor(
          * credentials without a DI instance (the terminal screen is a
          * plain composable). Same layout as [getConfig], straight
          * from the stores — baseUrl plain prefs, apiKey in the
-         * SecurePrefs AES store. null when no server is configured.
+         * SecurePrefs AES store. Returns an OkHttpClient with AuthInterceptor
+         * that handles authentication automatically.
          */
-        fun staticPtyCredentials(context: Context): Pair<String, String>? {
+        fun staticPtyHttpClient(context: Context): Pair<String, OkHttpClient>? {
             val base = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_BASE_URL, null) ?: return null
-            val key = try {
-                val result = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
-                result.prefs.getString(KEY_API_KEY, "") ?: ""
-            } catch (_: Exception) {
-                ""
-            }
-            return base to key
+            val authInterceptor = AuthInterceptor(context)
+            val client = OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(300, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(360, TimeUnit.SECONDS)
+                .addInterceptor(authInterceptor)
+                .build()
+            return base to client
         }
 
         private const val PREFS_NAME = "hermes_config"
@@ -336,6 +339,18 @@ class HermesApiService @Inject constructor(
 
     fun getBaseUrl(): String = config?.baseUrl ?: "http://localhost:8642"
 
+    /** Create an OkHttpClient with AuthInterceptor for external use (e.g. TerminalScreen).
+     *  The client will automatically attach Bearer token to requests. */
+    fun createHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(300, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(360, TimeUnit.SECONDS)
+            .addInterceptor(authInterceptor)
+            .build()
+    }
+
     // ─── Health Check ───
 
     /** Plain GET of `path` (no auth). True on any HTTP response — even 401 —
@@ -356,25 +371,17 @@ class HermesApiService @Inject constructor(
         val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
             ?: config?.baseUrl
             ?: return false
-        val apiKey = cfg?.apiKey?.takeIf { it.isNotBlank() }
-            ?: config?.apiKey?.takeIf { it.isNotBlank() }
-            ?: ""
         if (cfg?.baseUrl?.isNotBlank() == true && cfg != config) updateConfig(cfg)
         return withContext(Dispatchers.IO) {
             try {
-                val builder = Request.Builder()
+                val request = Request.Builder()
                     .url("$baseUrl/v1/models")
                     .get()
-                // Explicit header: do not rely only on interceptor prefs
-                // (apply() is async, test key must win now).
-                if (apiKey.isNotBlank()) {
-                    builder.header("Authorization", "Bearer $apiKey")
-                }
-                val request = builder.build()
-                // response.use closes the body - a leaked body pins a socket
-                // (readTimeout 300s) that can't be pooled; the 5s poll loop
-                // would accumulate connections over time.
-                client.newCall(request).execute().use { resp ->
+                    // AuthInterceptor handles Authorization header from secure prefs.
+                    // response.use closes the body - a leaked body pins a socket
+                    // (readTimeout 300s) that can't be pooled; the 5s poll loop
+                    // would accumulate connections over time.
+                client.newCall(request.build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use false
                     // Side-capture: refresh the model_routes alias set while
                     // we're here (streamChat omits provider for these).
@@ -1363,15 +1370,11 @@ class HermesApiService @Inject constructor(
     // config). Keys: plaintext rides one way (app->server .env via key_env);
     // the server only ever returns redacted previews.
     suspend fun providersList(): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
-            // Explicit key, like getJson: a pairing must not race the
-            // interceptor's prefs cache.
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/providers").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1398,13 +1401,11 @@ class HermesApiService @Inject constructor(
 
     /** GET /api/mobile/agent-profiles — List all configured agent profiles. */
     suspend fun listAgentProfiles(): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/agent-profiles").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1457,13 +1458,11 @@ class HermesApiService @Inject constructor(
 
     /** GET /api/mobile/capabilities/plugins — List installed plugins. */
     suspend fun listCapabilitiesPlugins(profile: String? = null): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/capabilities/plugins${profileQuery(profile)}").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1477,13 +1476,11 @@ class HermesApiService @Inject constructor(
 
     /** GET /api/mobile/capabilities/mcp-servers — List MCP servers. */
     suspend fun listCapabilitiesMcpServers(profile: String? = null): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/capabilities/mcp-servers${profileQuery(profile)}").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1497,13 +1494,11 @@ class HermesApiService @Inject constructor(
 
     /** GET /api/mobile/capabilities/projects — List projects. */
     suspend fun listCapabilitiesProjects(profile: String? = null): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/capabilities/projects${profileQuery(profile)}").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1517,13 +1512,11 @@ class HermesApiService @Inject constructor(
 
     /** GET /api/mobile/capabilities/skills — List skills with enabled state. */
     suspend fun listCapabilitiesSkills(profile: String? = null): FetchResult<JSONObject> = withContext(Dispatchers.IO) {
-        val cfg = config ?: getConfig()
-        val baseUrl = cfg?.baseUrl?.takeIf { it.isNotBlank() }
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)
         try {
+            // AuthInterceptor handles Authorization header from secure prefs.
             val builder = Request.Builder().url("$baseUrl/api/mobile/capabilities/skills${profileQuery(profile)}").get()
-            cfg.apiKey?.takeIf { it.isNotBlank() }
-                ?.let { builder.header("Authorization", "Bearer $it") }
             client.newCall(builder.build())
                 .execute().use { r ->
                     FetchResult(
@@ -1556,16 +1549,14 @@ class HermesApiService @Inject constructor(
 
     suspend fun fetchContextWindow(modelId: String, providerSlug: String?): Long {
         if (modelId.isBlank()) return 0L
-        val cfg = config ?: getConfig()
-        val base = cfg?.baseUrl?.takeIf { it.isNotBlank() } ?: return 0L
-        val key = cfg.apiKey?.takeIf { it.isNotBlank() } ?: ""
+        val base = config?.baseUrl?.takeIf { it.isNotBlank() } ?: return 0L
         return withContext(Dispatchers.IO) {
             try {
                 val url = "$base/api/mobile/context-window?model=" +
                     java.net.URLEncoder.encode(modelId, "UTF-8") +
                     "&provider=" + java.net.URLEncoder.encode(providerSlug ?: "", "UTF-8")
+                // AuthInterceptor handles Authorization header from secure prefs.
                 val builder = Request.Builder().url(url).get()
-                if (key.isNotBlank()) builder.header("Authorization", "Bearer $key")
                 client.newCall(builder.build()).execute().use { response ->
                     if (!response.isSuccessful) return@use 0L
                     val json = JSONObject(response.body?.string() ?: return@use 0L)

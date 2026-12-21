@@ -10,8 +10,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * OkHttp interceptor that attaches the API key to every request.
- * Hermes Agent uses simple Bearer token auth (API_SERVER_KEY).
+ * OkHttp interceptor that attaches device tokens or API key to every request.
+ * M4: Device tokens (per-device auth) take priority over gateway API key.
+ * Hermes Agent uses simple Bearer token auth (API_SERVER_KEY or device tokens).
  */
 @Singleton
 class AuthInterceptor @Inject constructor(
@@ -22,6 +23,8 @@ class AuthInterceptor @Inject constructor(
         private const val PREFS_NAME = "hermes_config"
         private const val SECURE_PREFS_NAME = "hermes_config_secure"
         private const val KEY_API_KEY = "api_key"
+        private const val KEY_DEVICE_TOKEN = "device_token"
+        private const val DEVICE_TOKENS_NAME = "hermes_device_tokens"
     }
 
     /** Cached encrypted store. Building EncryptedSharedPreferences means a
@@ -39,11 +42,17 @@ class AuthInterceptor @Inject constructor(
 
     private fun loadSecurePrefs() {
         try {
+            // Set up the plaintext warning callback to show UI warning
+            com.hermes.mobile.security.SecurePrefs.setPlaintextWarningCallback { reason ->
+                DiagLog.w("SEC", "SecurePrefs: $reason")
+                // TODO: Show user-facing warning in UI (Settings screen)
+            }
             securePrefsResult = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
             isEncryptionAvailable = securePrefsResult?.isEncrypted ?: false
             if (!isEncryptionAvailable) {
                 // Warn about plaintext storage - the key is sensitive
                 DiagLog.w("SEC", "SecurePrefs using plaintext storage: ${securePrefsResult?.failureReason}")
+                // TODO: Show user-facing alert in Settings screen about insecure key storage
             }
         } catch (e: Exception) {
             isEncryptionAvailable = false
@@ -52,23 +61,35 @@ class AuthInterceptor @Inject constructor(
     }
 
     /** In-memory key cache. Refreshed when updateApiKey() is called
-     * (pairing/logout), not on every request. */
+     * (pairing/logout), not on every request. Also caches device tokens. */
     private var cachedApiKey: String? = null
+    private var cachedDeviceToken: String? = null
 
     /** Force-refresh the in-memory key cache. Called on pairing
      * and logout so the next request uses fresh credentials. */
     fun refreshKeyCache() {
         cachedApiKey = null
+        cachedDeviceToken = null
     }
 
+    /** Read the API key from secure storage. No plaintext fallback -
+     * if key is not found in encrypted prefs, it will be blank. */
     private fun readApiKey(): String {
-        cachedApiKey?.let { return it }
-        val prefs = securePrefsResult?.prefs?.getString(KEY_API_KEY, "") ?: ""
-        if (prefs.isNotBlank()) { cachedApiKey = prefs; return prefs }
-        val plain = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val legacy = plain.getString(KEY_API_KEY, "") ?: ""
-        if (legacy.isNotBlank()) cachedApiKey = legacy
-        return legacy
+        if (cachedApiKey == null) {
+            val apiKey = securePrefsResult?.prefs?.getString(KEY_API_KEY, "") ?: ""
+            cachedApiKey = apiKey
+        }
+        return cachedApiKey ?: ""
+    }
+
+    /** Read per-device token from secure storage. Returns null if
+     * not paired (M4). Device tokens are stored as plain string. */
+    private fun readDeviceToken(): String? {
+        if (cachedDeviceToken == null && isEncryptionAvailable) {
+            val token = securePrefsResult?.prefs?.getString(KEY_DEVICE_TOKEN, null)
+            cachedDeviceToken = token
+        }
+        return cachedDeviceToken
     }
 
     /** Host of the configured gateway. The Bearer key is only ever sent
@@ -93,18 +114,25 @@ class AuthInterceptor @Inject constructor(
         ) {
             throw IOException("Cleartext gateway traffic is limited to private hosts")
         }
-        val apiKey = readApiKey()
-        // Only send the key when we KNOW the configured host. A null base
-        // host used to mean "attach to anything": during pairing (or with a
-        // partially migrated config) an image/attachment URL could receive
-        // the bearer token before base_url was persisted.
+
+        // M4: Try device token first (paired device), fall back to API key (unpaired/gateway key)
         val baseHost = configuredHost()
         val sameServer = baseHost != null &&
             originalRequest.url.host.equals(baseHost, ignoreCase = true)
 
-        return if (apiKey.isNotBlank() && sameServer) {
+        // Get the auth token: device token takes priority over API key
+        val deviceToken = readDeviceToken()
+        val apiKey = readApiKey()
+        val authToken = when {
+            deviceToken != null -> deviceToken
+            apiKey.isNotBlank() -> apiKey
+            else -> null
+        }
+
+        // Only send auth token when we KNOW the configured host
+        return if (authToken != null && sameServer) {
             val authenticatedRequest = originalRequest.newBuilder()
-                .header("Authorization", "Bearer $apiKey")
+                .header("Authorization", "Bearer $authToken")
                 .build()
             chain.proceed(authenticatedRequest)
         } else {

@@ -26,7 +26,14 @@ import org.json.JSONObject
  * Threading: OkHttp delivers on its own threads; every callback hops to
  * the main looper so Compose state writes in the screen are safe.
  */
-class GatewayPtyClient(private val baseUrl: String, private val apiKey: String) {
+class GatewayPtyClient(
+    private val baseUrl: String,
+    private val httpClient: OkHttpClient
+) {
+    init {
+        require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
+        require(httpClient != null) { "httpClient must not be null" }
+    }
 
     interface Callback {
         fun onOpen()
@@ -35,7 +42,8 @@ class GatewayPtyClient(private val baseUrl: String, private val apiKey: String) 
         fun onErr(message: String)
     }
 
-    private val http = OkHttpClient()
+    // AuthInterceptor handles Authorization header for all requests.
+    private val http = httpClient
     private val main = Handler(Looper.getMainLooper())
     private var ws: WebSocket? = null
     private val promptFilter = GatewayPromptFilter()
@@ -54,8 +62,8 @@ class GatewayPtyClient(private val baseUrl: String, private val apiKey: String) 
 
     /** True when this live shell belongs to the currently configured server.
      * A pairing change must not re-attach a shell from the old gateway. */
-    fun matches(base: String, key: String): Boolean =
-        baseUrl.trimEnd('/') == base.trimEnd('/') && apiKey == key
+    fun matches(base: String): Boolean =
+        baseUrl.trimEnd('/') == base.trimEnd('/')
 
     /** Connect + spawn the gateway shell at the given PTY geometry. */
     fun connect(cols: Int, rows: Int, cb: Callback) {
@@ -72,10 +80,8 @@ class GatewayPtyClient(private val baseUrl: String, private val apiKey: String) 
         val url = baseUrl.trimEnd('/')
         val wsUrl = url.replaceFirst("http://", "ws://")
             .replaceFirst("https://", "wss://") + "/api/mobile/pty/ws"
-        val req = Request.Builder().url(wsUrl)
-            .header("Authorization", "Bearer $apiKey")
-            .build()
-        ws = http.newWebSocket(req, object : WebSocketListener() {
+        val request = Request.Builder().url(wsUrl).get().build()
+        ws = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 isOpen = true
                 webSocket.send(JSONObject()
@@ -202,15 +208,15 @@ internal fun gatewayPtySubtitle(info: GatewayPtyInfo?): String {
 }
 
 /** Fetch the connected gateway's live identity using the stored server
- *  config (same Bearer key the PTY websocket uses). Null on any failure. */
-internal suspend fun fetchGatewayPtyInfo(base: String, key: String): GatewayPtyInfo? =
+ *  config (same Bearer key the PTY websocket uses). Null on any failure.
+ *  Auth is handled by the OkHttpClient's AuthInterceptor. */
+internal suspend fun fetchGatewayPtyInfo(base: String, client: OkHttpClient): GatewayPtyInfo? =
     withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
                 .url(base.trimEnd('/') + "/api/mobile/pty/info")
-                .apply { if (key.isNotBlank()) header("Authorization", "Bearer $key") }
                 .get().build()
-            OkHttpClient().newCall(req).execute().use { resp ->
+            client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 val json = JSONObject(resp.body?.string() ?: return@withContext null)
                 if (!json.optBoolean("ok", false)) return@withContext null
