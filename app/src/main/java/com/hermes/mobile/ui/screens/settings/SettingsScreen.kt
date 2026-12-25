@@ -334,6 +334,30 @@ fun SettingsScreen(
  modifier = Modifier.fillMaxWidth(),
  shape = RoundedCornerShape(12.dp)
  )
+                uiState.connectionWarning?.let { warning ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = WarningAmber.copy(alpha = 0.15f)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Warning, null,
+                                tint = WarningAmber,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                warning,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
  Spacer(modifier = Modifier.height(8.dp))
 
                 // Action buttons: QR + Test side by side
@@ -912,6 +936,7 @@ fun SettingsScreen(
                         title = "Good to know",
                         steps = listOf(
                             "The QR contains your key — do not share it",
+                            "Prefer HTTPS: use Tailscale Serve in front of the gateway; plain http:// on --lan is only safe on a trusted network",
                             "Connection lost? On the computer run:  hermes-mobile-plugin qr",
                             "Log out clears the pairing; scan again to reconnect"
                         )

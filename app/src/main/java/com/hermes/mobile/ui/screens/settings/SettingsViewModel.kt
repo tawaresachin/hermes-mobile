@@ -10,6 +10,7 @@ import com.hermes.mobile.data.model.ConnectionStatus
 import com.hermes.mobile.data.model.ServerConfig
 import com.hermes.mobile.data.repository.HermesRepository
 import com.hermes.mobile.network.AuthInterceptor
+import com.hermes.mobile.network.ConnectionSecurity
 import com.hermes.mobile.network.DeviceClaimException
 import com.hermes.mobile.network.FetchResult
 import com.hermes.mobile.security.SecurePrefs
@@ -148,6 +149,7 @@ internal fun parseActiveAgentProfile(body: JSONObject?): AgentProfile? {
 
 data class SettingsUiState(
     val baseUrl: String = "http://localhost:8642",
+    val connectionWarning: String? = null,
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val errorDetail: String? = null,
     val isDarkTheme: Boolean = false,
@@ -353,6 +355,7 @@ class SettingsViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     baseUrl = saved.baseUrl,
+                    connectionWarning = ConnectionSecurity.warningFor(saved.baseUrl),
                     setupToken = saved.setupToken,
                     apiKey = saved.apiKey,
                     deviceToken = saved.deviceToken,
@@ -406,7 +409,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateBaseUrl(url: String) { _uiState.update { it.copy(baseUrl = url) } }
+    fun updateBaseUrl(url: String) {
+        _uiState.update { it.copy(baseUrl = url, connectionWarning = ConnectionSecurity.warningFor(url)) }
+    }
     fun updateEmail(email: String) { _uiState.update { it.copy(email = email) } }
     fun updatePassword(pw: String) { _uiState.update { it.copy(password = pw) } }
     fun togglePasswordVisibility() { _uiState.update { it.copy(showPassword = !it.showPassword) } }
@@ -421,7 +426,7 @@ class SettingsViewModel @Inject constructor(
         repository.clearSavedConnection()
         clearServerScopedState()
         _uiState.update {
-            it.copy(baseUrl = "", apiKey = "", deviceToken = "", setupToken = "",
+            it.copy(baseUrl = "", connectionWarning = null, apiKey = "", deviceToken = "", setupToken = "",
                     isLoggedIn = false, connectionStatus = com.hermes.mobile.data.model.ConnectionStatus.DISCONNECTED)
         }
     }
@@ -1239,6 +1244,7 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             baseUrl = normalizedUrl,
+                            connectionWarning = ConnectionSecurity.warningFor(normalizedUrl),
                             apiKey = qrApiKey,
                             deviceToken = claimed.deviceToken,
                             setupToken = "",
@@ -1293,6 +1299,7 @@ class SettingsViewModel @Inject constructor(
                 ) }
                 return@launch
             }
+            _uiState.update { it.copy(connectionWarning = ConnectionSecurity.warningFor(normalizedUrl)) }
             val config = ServerConfig(
                 baseUrl = normalizedUrl,
                 apiKey = _uiState.value.apiKey,
