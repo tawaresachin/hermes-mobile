@@ -921,7 +921,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                                 host = host, port = resolvedPort, user = user,
                                 authMode = authMode
                             )
-                            TerminalProfileStore.saveProfile(
+                            val credentialSaved = TerminalProfileStore.saveProfile(
                                 context,
                                 profile,
                                 if (authMode == TerminalProfile.AUTH_PASSWORD)
@@ -934,8 +934,11 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                                 TerminalProfileStore.clearKeyAuth(context, profile)
                             }
                             var msg = if (authMode == TerminalProfile.AUTH_PASSWORD)
-                                (if (pass.isBlank()) "Profile saved."
-                                else "Profile saved — password encrypted.")
+                                (when {
+                                    pass.isBlank() -> "Profile saved."
+                                    credentialSaved -> "Profile saved — password encrypted."
+                                    else -> "Profile saved, but password not stored: secure storage is unavailable."
+                                })
                                 else "Profile saved."
                             if (authMode == TerminalProfile.AUTH_KEY) {
                                 // Orphan cleanup, symmetric with the
@@ -956,6 +959,8 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                                             }
                                         )
                                         msg += " Key encrypted."
+                                    } catch (e: IllegalStateException) {
+                                        msg = "Profile saved, but key not stored: ${e.message}."
                                     } catch (e: IllegalArgumentException) {
                                         msg = "Profile saved, but key not stored: ${e.message}."
                                     }

@@ -246,9 +246,8 @@ fun SettingsScreen(
             ) {
 
             // ─── 0. SECURITY WARNING (M6) ───
-            // Show when encryption is unavailable (plaintext fallback for MIUI/Xiaomi, etc.)
+            // Show when encrypted storage is unavailable (keystore failure, etc.)
             if (uiState.encryptionStatus is EncryptionStatus.Unavailable) {
-                val reason = (uiState.encryptionStatus as EncryptionStatus.Unavailable).reason
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -266,13 +265,12 @@ fun SettingsScreen(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Security Warning",
+                                "Secure storage unavailable",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                "API key stored in plaintext due to: $reason. " +
-                                    "This is insecure. Consider a different device or contact the app developer.",
+                                "Secure storage unavailable. This device's pairing is kept only until the app closes; re-pair after fixing device storage.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

@@ -51,6 +51,10 @@ object TerminalProfileStore {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Encrypted-only secret store; null means refuse to persist secrets. */
+    private fun encrypted(context: Context): SharedPreferences? =
+        SecurePrefs.getEncryptedOrNull(context, PREFS)
+
     // ── profiles ──
 
     fun profiles(context: Context): List<TerminalProfile> {
@@ -73,13 +77,16 @@ object TerminalProfileStore {
         }
     }
 
-    fun saveProfile(context: Context, profile: TerminalProfile, password: String?) {
+    /** Returns false when the profile was saved but its password could not be
+     * stored because encrypted storage is unavailable. */
+    fun saveProfile(context: Context, profile: TerminalProfile, password: String?): Boolean {
         val list = profiles(context).filterNot {
             it.host == profile.host && it.port == profile.port && it.user == profile.user
         }
         writeProfiles(context, list + profile)
         prefs(context).edit().putString(KEY_LAST, profile.credentialKey()).apply()
-        if (password != null) storePassword(context, profile, password)
+        if (password != null) return storePassword(context, profile, password)
+        return true
     }
 
     private fun writeProfiles(context: Context, list: List<TerminalProfile>) {
@@ -102,12 +109,11 @@ object TerminalProfileStore {
         }
         writeProfiles(context, list)
         // Secret material for the deleted profile goes with it.
-        val sp = SecurePrefs.get(context, PREFS).prefs
-        sp.edit()
-            .remove(profile.credentialKey())
-            .remove("keybytes|" + profile.credentialKey())
-            .remove("keypass|" + profile.credentialKey())
-            .apply()
+        encrypted(context)?.edit()
+            ?.remove(profile.credentialKey())
+            ?.remove("keybytes|" + profile.credentialKey())
+            ?.remove("keypass|" + profile.credentialKey())
+            ?.apply()
     }
 
     fun lastUsedKey(context: Context): String? =
@@ -118,24 +124,26 @@ object TerminalProfileStore {
 
     // ── passwords (encrypted) ──
 
-    fun storePassword(context: Context, profile: TerminalProfile, password: String) {
-        SecurePrefs.get(context, PREFS).prefs.edit()
+    fun storePassword(context: Context, profile: TerminalProfile, password: String): Boolean {
+        val sp = encrypted(context) ?: return false
+        sp.edit()
             .putString(profile.credentialKey(), password)
             .apply()
+        return true
     }
 
     fun storedPassword(context: Context, profile: TerminalProfile): String? =
         try {
-            SecurePrefs.get(context, PREFS).prefs.getString(profile.credentialKey(), null)
+            encrypted(context)?.getString(profile.credentialKey(), null)
         } catch (_: Exception) {
             null
         }
 
     /** Drop an orphaned encrypted password (profile switched to key auth). */
     fun clearPassword(context: Context, profile: TerminalProfile) {
-        SecurePrefs.get(context, PREFS).prefs.edit()
-            .remove(profile.credentialKey())
-            .apply()
+        encrypted(context)?.edit()
+            ?.remove(profile.credentialKey())
+            ?.apply()
     }
 
     // ── SSH key auth (encrypted) ──
@@ -163,7 +171,8 @@ object TerminalProfileStore {
         require(
             head.startsWith("-----BEGIN") || head.startsWith("PuTTY-Gen-Key")
         ) { "not a recognized private key file" }
-        val sp = SecurePrefs.get(context, PREFS).prefs
+        val sp = encrypted(context)
+            ?: throw IllegalStateException("secure storage is unavailable")
         sp.edit()
             .putString("keybytes|" + profile.credentialKey(),
                 java.util.Base64.getEncoder().encodeToString(keyBytes))
@@ -174,7 +183,7 @@ object TerminalProfileStore {
 
     fun storedKeyAuth(context: Context, profile: TerminalProfile): KeyAuth? =
         try {
-            val sp = SecurePrefs.get(context, PREFS).prefs
+            val sp = encrypted(context) ?: return null
             val b64 = sp.getString("keybytes|" + profile.credentialKey(), null)
                 ?: return null
             val bytes = java.util.Base64.getDecoder().decode(b64)
@@ -187,11 +196,10 @@ object TerminalProfileStore {
         }
 
     fun clearKeyAuth(context: Context, profile: TerminalProfile) {
-        val sp = SecurePrefs.get(context, PREFS).prefs
-        sp.edit()
-            .remove("keybytes|" + profile.credentialKey())
-            .remove("keypass|" + profile.credentialKey())
-            .apply()
+        encrypted(context)?.edit()
+            ?.remove("keybytes|" + profile.credentialKey())
+            ?.remove("keypass|" + profile.credentialKey())
+            ?.apply()
     }
 
     // ── crash / disconnect restore tail ──

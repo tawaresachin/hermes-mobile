@@ -1,7 +1,11 @@
 package com.hermes.mobile.network
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.hermes.mobile.DiagLog
+import com.hermes.mobile.security.CredentialStoreDecision
+import com.hermes.mobile.security.CredentialStorePolicy
+import com.hermes.mobile.security.SessionCredentials
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -23,6 +27,7 @@ class AuthInterceptor @Inject constructor(
         private const val PREFS_NAME = "hermes_config"
         private const val SECURE_PREFS_NAME = "hermes_config_secure"
         private const val KEY_API_KEY = "api_key"
+        private const val KEY_SETUP_TOKEN = "setup_token"
         private const val KEY_DEVICE_TOKEN = "device_token"
         private const val DEVICE_TOKENS_NAME = "hermes_device_tokens"
 
@@ -33,6 +38,27 @@ class AuthInterceptor @Inject constructor(
             !apiKey.isNullOrBlank() -> apiKey
             else -> null
         }
+
+        /** Pick the credential for the store decision returned by
+         * [CredentialStorePolicy]. Legacy plaintext is only read while the
+         * encrypted store is unavailable; session-only uses process memory. */
+        internal fun credentialFor(
+            decision: CredentialStoreDecision,
+            encryptedDeviceToken: String?,
+            encryptedApiKey: String?,
+            legacyDeviceToken: String?,
+            legacyApiKey: String?,
+            sessionDeviceToken: String?,
+            sessionApiKey: String?,
+        ): String? = when (decision) {
+            CredentialStoreDecision.READ_ENCRYPTED,
+            CredentialStoreDecision.MIGRATE_TO_ENCRYPTED ->
+                bearerFor(encryptedDeviceToken, encryptedApiKey)
+            CredentialStoreDecision.READ_LEGACY_READ_ONLY ->
+                bearerFor(legacyDeviceToken, legacyApiKey)
+            CredentialStoreDecision.SESSION_ONLY ->
+                bearerFor(sessionDeviceToken, sessionApiKey)
+        }
     }
 
     /** Cached encrypted store. Building EncryptedSharedPreferences means a
@@ -42,7 +68,7 @@ class AuthInterceptor @Inject constructor(
      * updates, so one cached instance stays correct after pairing/logout.
      * The API key is cached in memory and refreshed on logout/pairing. */
     @Volatile
-    private var securePrefsResult: com.hermes.mobile.security.SecurePrefs.Result? = null
+    private var encryptedPrefs: SharedPreferences? = null
     @Volatile
     private var isEncryptionAvailable: Boolean = false
     @Volatile
@@ -52,17 +78,18 @@ class AuthInterceptor @Inject constructor(
         loadSecurePrefs()
     }
 
-    /** Load secure preferences and report encryption status. */
+    /** Load encrypted preferences; null means session-only storage. */
     private fun loadSecurePrefs() {
         try {
-            securePrefsResult = com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME)
-            isEncryptionAvailable = securePrefsResult?.isEncrypted ?: false
-            encryptionFailureReason = securePrefsResult?.failureReason
+            encryptedPrefs = com.hermes.mobile.security.SecurePrefs.getEncryptedOrNull(context, SECURE_PREFS_NAME)
+            isEncryptionAvailable = encryptedPrefs != null
             if (!isEncryptionAvailable) {
-                // Warn about plaintext storage - the key is sensitive
-                DiagLog.w("SEC", "SecurePrefs using plaintext storage: $encryptionFailureReason")
+                encryptionFailureReason = com.hermes.mobile.security.SecurePrefs.encryptionStatus.value
+                    .let { if (it is com.hermes.mobile.security.SecurePrefs.EncryptionStatus.Unavailable) it.reason else "unavailable" }
+                DiagLog.w("SEC", "Secure encryption unavailable, credentials stay in memory: $encryptionFailureReason")
             }
         } catch (e: Exception) {
+            encryptedPrefs = null
             isEncryptionAvailable = false
             encryptionFailureReason = "${e.javaClass.simpleName}: ${e.message}"
             DiagLog.e("SEC", "Failed to initialize SecurePrefs: ${e.message}")
@@ -81,41 +108,81 @@ class AuthInterceptor @Inject constructor(
      */
     fun getEncryptionFailureReason(): String? = encryptionFailureReason
 
-    /** In-memory key cache. Refreshed when updateApiKey() is called
-     * (pairing/logout), not on every request. Also caches device tokens. */
+    /** In-memory credential cache. Refreshed when pairing/logout changes the
+     * store, not on every request. */
     @Volatile
-    private var cachedApiKey: String? = null
+    private var cachedCredential: String? = null
     @Volatile
-    private var cachedDeviceToken: String? = null
-    @Volatile
-    private var loadedDeviceToken: Boolean = false
+    private var credentialLoaded: Boolean = false
 
     /** Force-refresh the in-memory key cache. Called on pairing
      * and logout so the next request uses fresh credentials. */
     fun refreshKeyCache() {
-        cachedApiKey = null
-        cachedDeviceToken = null
-        loadedDeviceToken = false
+        cachedCredential = null
+        credentialLoaded = false
     }
 
-    /** Read the API key from secure storage. No plaintext fallback -
-     * if key is not found in encrypted prefs, it will be blank. */
-    private fun readApiKey(): String {
-        if (cachedApiKey == null) {
-            val apiKey = securePrefsResult?.prefs?.getString(KEY_API_KEY, "") ?: ""
-            cachedApiKey = apiKey
+    /** Read the credential via [CredentialStorePolicy]: encrypted store when
+     * available (migrating a legacy plain copy once), read-only legacy
+     * plaintext while encryption is unavailable, otherwise process memory. */
+    private fun readCredential(): String? {
+        if (credentialLoaded) return cachedCredential
+        val encrypted = encryptedPrefs
+        val legacyPlain = com.hermes.mobile.security.SecurePrefs.legacyPlain(context, PREFS_NAME)
+        val legacySecure = if (encrypted == null) {
+            com.hermes.mobile.security.SecurePrefs.legacyPlain(context, SECURE_PREFS_NAME)
+        } else {
+            null
         }
-        return cachedApiKey ?: ""
+        val legacyKey = (legacySecure?.getString(KEY_API_KEY, null)?.takeIf { it.isNotBlank() }
+            ?: legacyPlain.getString(KEY_API_KEY, null)).orEmpty()
+        val legacyDeviceToken = legacySecure?.getString(KEY_DEVICE_TOKEN, null)
+        val legacyPresent = legacyKey.isNotBlank() ||
+            legacyDeviceToken?.isNotBlank() == true ||
+            legacyPlain.contains(KEY_API_KEY) || legacyPlain.contains(KEY_SETUP_TOKEN) ||
+            legacySecure?.contains(KEY_API_KEY) == true || legacySecure?.contains(KEY_DEVICE_TOKEN) == true
+        val decision = CredentialStorePolicy.decide(
+            encryptedAvailable = encrypted != null,
+            legacyPlainPresent = legacyPresent,
+            hasLegacyCredential = legacyKey.isNotBlank() || legacyDeviceToken?.isNotBlank() == true,
+        )
+        var encryptedKey = encrypted?.getString(KEY_API_KEY, null)
+        val encryptedDeviceToken = encrypted?.getString(KEY_DEVICE_TOKEN, null)
+        if (decision == CredentialStoreDecision.MIGRATE_TO_ENCRYPTED && encrypted != null) {
+            val migrated = migrateLegacyPlain(encrypted, legacyPlain)
+            encryptedKey = encrypted.getString(KEY_API_KEY, null)?.takeIf { it.isNotBlank() }
+                ?: legacyKey
+            if (!migrated && encryptedKey.isNullOrBlank()) encryptedKey = null
+        }
+        cachedCredential = credentialFor(
+            decision = decision,
+            encryptedDeviceToken = encryptedDeviceToken,
+            encryptedApiKey = encryptedKey,
+            legacyDeviceToken = legacyDeviceToken,
+            legacyApiKey = legacyKey,
+            sessionDeviceToken = SessionCredentials.deviceToken,
+            sessionApiKey = SessionCredentials.apiKey,
+        )
+        credentialLoaded = true
+        return cachedCredential
     }
 
-    /** Read per-device token from secure storage. Returns null if
-     * not paired (M4). */
-    private fun readDeviceToken(): String? {
-        if (!loadedDeviceToken) {
-            cachedDeviceToken = securePrefsResult?.prefs?.getString(KEY_DEVICE_TOKEN, null)
-            loadedDeviceToken = true
+    /** Move the old plaintext api_key/setup_token into encrypted storage, and
+     * scrub the plain copy only after the encrypted write succeeds. */
+    private fun migrateLegacyPlain(encrypted: SharedPreferences, legacy: SharedPreferences): Boolean {
+        val legacyKey = legacy.getString(KEY_API_KEY, "") ?: ""
+        val legacySetup = legacy.getString(KEY_SETUP_TOKEN, "") ?: ""
+        if (legacyKey.isEmpty() && legacySetup.isEmpty()) return true
+        val editor = encrypted.edit()
+        if (encrypted.getString(KEY_API_KEY, "").isNullOrEmpty() && legacyKey.isNotEmpty()) {
+            editor.putString(KEY_API_KEY, legacyKey)
         }
-        return cachedDeviceToken
+        if (encrypted.getString(KEY_SETUP_TOKEN, "").isNullOrEmpty() && legacySetup.isNotEmpty()) {
+            editor.putString(KEY_SETUP_TOKEN, legacySetup)
+        }
+        if (!editor.commit()) return false
+        legacy.edit().remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).apply()
+        return true
     }
 
     /** Host of the configured gateway. The Bearer key is only ever sent
@@ -146,8 +213,8 @@ class AuthInterceptor @Inject constructor(
         val sameServer = baseHost != null &&
             originalRequest.url.host.equals(baseHost, ignoreCase = true)
 
-        // Get the auth token: device token takes priority over API key
-        val authToken = bearerFor(readDeviceToken(), readApiKey())
+        // Get the auth token via the shared credential-store policy
+        val authToken = readCredential()
 
         // Only send auth token when we KNOW the configured host
         return if (authToken != null && sameServer) {

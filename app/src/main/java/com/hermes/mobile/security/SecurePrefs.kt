@@ -105,8 +105,45 @@ object SecurePrefs {
     }
 
     /**
-     * Legacy method for backward compatibility. Use [get] instead to know
-     * whether encryption is available.
+     * Encrypted-only accessor: returns null when the keystore or crypto
+     * fails instead of silently handing back plain MODE_PRIVATE prefs.
+     * Callers keep the credential in memory for this session and warn the
+     * user; nothing new is ever written to plaintext storage.
+     */
+    fun getEncryptedOrNull(context: Context, name: String): SharedPreferences? {
+        return try {
+            val masterKey = MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            val prefs = EncryptedSharedPreferences.create(
+                context,
+                name,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+            _encryptionStatus.value = EncryptionStatus.Available
+            prefs
+        } catch (t: Exception) {
+            val reason = "${t.javaClass.simpleName}: ${t.message}"
+            try {
+                DiagLog.w(
+                    "SEC",
+                    "EncryptedSharedPreferences unavailable for '$name' — refusing plaintext fallback: $reason"
+                )
+            } catch (_: Exception) {}
+            _encryptionStatus.value = EncryptionStatus.Unavailable(reason)
+            null
+        }
+    }
+
+    /** Legacy plain store used only to read old pairings for migration. */
+    fun legacyPlain(context: Context, name: String): SharedPreferences =
+        context.getSharedPreferences(name, Context.MODE_PRIVATE)
+
+    /**
+     * Legacy method for backward compatibility. Use [getEncryptedOrNull]
+     * (or [get] if a plaintext fallback is explicitly acceptable).
      */
     fun getLegacy(context: Context, name: String): SharedPreferences {
         return try {
