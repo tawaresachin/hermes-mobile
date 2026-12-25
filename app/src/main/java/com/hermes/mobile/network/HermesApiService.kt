@@ -5,6 +5,11 @@ import android.content.SharedPreferences
 import com.hermes.mobile.data.model.ServerConfig
 import com.hermes.mobile.data.model.ModelInfo
 import com.hermes.mobile.data.model.ModelListResponse
+import com.hermes.mobile.security.CredentialStoreDecision
+import com.hermes.mobile.security.CredentialStorePolicy
+import com.hermes.mobile.security.CredentialWriteDestination
+import com.hermes.mobile.security.SecurePrefs
+import com.hermes.mobile.security.SessionCredentials
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -288,12 +293,17 @@ class HermesApiService @Inject constructor(
     @Volatile
     private var aliasIds: Set<String> = emptySet()
 
-    // Built ONCE (lazy): SecurePrefs.get() creates a MasterKey +
+    // Built ONCE (lazy): SecurePrefs.getEncryptedOrNull() creates a MasterKey +
     // EncryptedSharedPreferences (KeyStore init + file decrypt) - doing
     // that on EVERY access was blocking the Main thread on each 5s poll.
-    private val secretPrefs: SharedPreferences by lazy {
-        com.hermes.mobile.security.SecurePrefs.get(context, SECURE_PREFS_NAME).prefs
+    // null means the keystore is broken: credentials stay in memory only.
+    private val secretPrefs: SharedPreferences? by lazy {
+        SecurePrefs.getEncryptedOrNull(context, SECURE_PREFS_NAME)
     }
+
+    /** True when credentials cannot be persisted and live only in memory. */
+    val storageDegraded: Boolean
+        get() = secretPrefs == null
 
     fun updateConfig(cfg: ServerConfig) {
         val prev = config
@@ -309,11 +319,24 @@ class HermesApiService @Inject constructor(
         prefs.edit()
             .putString(KEY_BASE_URL, cfg.baseUrl)
             .commit()
-        secretPrefs.edit()
-            .putString(KEY_API_KEY, cfg.apiKey.orEmpty())
-            .putString(KEY_SETUP_TOKEN, cfg.setupToken.orEmpty())
-            .putString(KEY_DEVICE_TOKEN, cfg.deviceToken.orEmpty())
-            .commit()
+        val encrypted = secretPrefs
+        when (CredentialStorePolicy.writeDestination(encrypted != null)) {
+            CredentialWriteDestination.ENCRYPTED -> {
+                encrypted!!.edit()
+                    .putString(KEY_API_KEY, cfg.apiKey.orEmpty())
+                    .putString(KEY_SETUP_TOKEN, cfg.setupToken.orEmpty())
+                    .putString(KEY_DEVICE_TOKEN, cfg.deviceToken.orEmpty())
+                    .commit()
+                SessionCredentials.clear()
+            }
+            CredentialWriteDestination.SESSION_MEMORY -> {
+                SessionCredentials.update(
+                    apiKey = cfg.apiKey.orEmpty(),
+                    deviceToken = cfg.deviceToken.orEmpty(),
+                    setupToken = cfg.setupToken.orEmpty(),
+                )
+            }
+        }
         // Invalidate the interceptor's in-memory key cache so
         // the next request picks up the fresh key without a
         // SharedPreferences round-trip.
@@ -324,35 +347,84 @@ class HermesApiService @Inject constructor(
     fun clearConfig() {
         config = null
         prefs.edit().remove(KEY_BASE_URL).commit()
-        secretPrefs.edit()
-            .remove(KEY_API_KEY)
-            .remove(KEY_SETUP_TOKEN)
-            .remove(KEY_DEVICE_TOKEN)
-            .commit()
+        val encrypted = secretPrefs
+        encrypted?.edit()
+            ?.remove(KEY_API_KEY)
+            ?.remove(KEY_SETUP_TOKEN)
+            ?.remove(KEY_DEVICE_TOKEN)
+            ?.commit()
+        SessionCredentials.clear()
+        // Scrub any legacy plaintext copies too (never during encrypted reads).
+        val legacyPlain = SecurePrefs.legacyPlain(context, PREFS_NAME)
+        legacyPlain.edit().remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).apply()
+        if (encrypted == null) {
+            SecurePrefs.legacyPlain(context, SECURE_PREFS_NAME).edit()
+                .remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).remove(KEY_DEVICE_TOKEN).apply()
+        }
         authInterceptor.refreshKeyCache()
     }
 
     fun getConfig(): ServerConfig? {
         if (config != null) return config
         val url = prefs.getString(KEY_BASE_URL, null) ?: return null
-        // Legacy rescue: pre-fix installs stored keys in the PLAIN
-        // "hermes_config" file (name-collision bug). Migrate them into the
-        // secure store once and scrub the plain copy.
-        var apiKey = secretPrefs.getString(KEY_API_KEY, "") ?: ""
-        var setupToken = secretPrefs.getString(KEY_SETUP_TOKEN, "") ?: ""
-        val deviceToken = secretPrefs.getString(KEY_DEVICE_TOKEN, "") ?: ""
-        if (apiKey.isEmpty() || setupToken.isEmpty()) {
-            val legacyPlain = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val legacyKey = legacyPlain.getString(KEY_API_KEY, "") ?: ""
-            val legacyToken = legacyPlain.getString(KEY_SETUP_TOKEN, "") ?: ""
-            if (apiKey.isEmpty()) apiKey = legacyKey
-            if (setupToken.isEmpty()) setupToken = legacyToken
-            if (legacyKey.isNotEmpty() || legacyToken.isNotEmpty()) {
-                secretPrefs.edit()
-                    .putString(KEY_API_KEY, apiKey)
-                    .putString(KEY_SETUP_TOKEN, setupToken)
-                    .apply()
-                legacyPlain.edit().remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).apply()
+        val encrypted = secretPrefs
+        val legacyPlain = SecurePrefs.legacyPlain(context, PREFS_NAME)
+        val legacySecure = if (encrypted == null) SecurePrefs.legacyPlain(context, SECURE_PREFS_NAME) else null
+        val legacyKey = (legacySecure?.getString(KEY_API_KEY, null)?.takeIf { it.isNotBlank() }
+            ?: legacyPlain.getString(KEY_API_KEY, null)).orEmpty()
+        val legacyToken = (legacySecure?.getString(KEY_SETUP_TOKEN, null)?.takeIf { it.isNotBlank() }
+            ?: legacyPlain.getString(KEY_SETUP_TOKEN, null)).orEmpty()
+        val legacyDevice = (legacySecure?.getString(KEY_DEVICE_TOKEN, null)?.takeIf { it.isNotBlank() }
+            ?: legacyPlain.getString(KEY_DEVICE_TOKEN, null)).orEmpty()
+        val legacyPresent = legacyKey.isNotBlank() || legacyToken.isNotBlank() || legacyDevice.isNotBlank() ||
+            legacyPlain.contains(KEY_API_KEY) || legacyPlain.contains(KEY_SETUP_TOKEN) ||
+            legacySecure?.contains(KEY_API_KEY) == true || legacySecure?.contains(KEY_DEVICE_TOKEN) == true
+        val decision = CredentialStorePolicy.decide(
+            encryptedAvailable = encrypted != null,
+            legacyPlainPresent = legacyPresent,
+            hasLegacyCredential = legacyKey.isNotBlank() || legacyToken.isNotBlank() || legacyDevice.isNotBlank(),
+        )
+        var apiKey = ""
+        var setupToken = ""
+        var deviceToken = ""
+        when (decision) {
+            CredentialStoreDecision.READ_ENCRYPTED -> {
+                apiKey = encrypted?.getString(KEY_API_KEY, "") ?: ""
+                setupToken = encrypted?.getString(KEY_SETUP_TOKEN, "") ?: ""
+                deviceToken = encrypted?.getString(KEY_DEVICE_TOKEN, "") ?: ""
+            }
+            CredentialStoreDecision.MIGRATE_TO_ENCRYPTED -> {
+                apiKey = encrypted?.getString(KEY_API_KEY, "") ?: ""
+                setupToken = encrypted?.getString(KEY_SETUP_TOKEN, "") ?: ""
+                deviceToken = encrypted?.getString(KEY_DEVICE_TOKEN, "") ?: ""
+                if (encrypted != null) {
+                    val editor = encrypted.edit()
+                    if (apiKey.isEmpty() && legacyKey.isNotEmpty()) {
+                        editor.putString(KEY_API_KEY, legacyKey)
+                        apiKey = legacyKey
+                    }
+                    if (setupToken.isEmpty() && legacyToken.isNotEmpty()) {
+                        editor.putString(KEY_SETUP_TOKEN, legacyToken)
+                        setupToken = legacyToken
+                    }
+                    if (deviceToken.isEmpty() && legacyDevice.isNotEmpty()) {
+                        editor.putString(KEY_DEVICE_TOKEN, legacyDevice)
+                        deviceToken = legacyDevice
+                    }
+                    if (editor.commit()) {
+                        legacyPlain.edit().remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).apply()
+                    }
+                }
+            }
+            CredentialStoreDecision.READ_LEGACY_READ_ONLY -> {
+                apiKey = legacyKey
+                setupToken = legacyToken
+                deviceToken = legacyDevice
+            }
+            CredentialStoreDecision.SESSION_ONLY -> {
+                apiKey = SessionCredentials.apiKey
+                setupToken = SessionCredentials.setupToken
+                deviceToken = SessionCredentials.deviceToken
             }
         }
         val restored = ServerConfig(
