@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.hermes.mobile.MainActivity
+import com.hermes.mobile.network.PollBackoff
 import com.hermes.mobile.R
 import com.hermes.mobile.data.repository.HermesRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,7 +74,9 @@ class KanbanWatcherService : Service() {
         // First run baselines the cursor so a fresh install never replays the
         // whole board history as notifications.
         var cursor = prefs.getLong(KEY_CURSOR, -1L)
+        var failures = 0
         while (scope.isActive) {
+            var succeeded = false
             try {
                 val res = repository.kanbanEvents(
                     since = cursor.coerceAtLeast(0L),
@@ -81,6 +84,7 @@ class KanbanWatcherService : Service() {
                 )
                 val body = res.body
                 if (body != null && body.optBoolean("ok", false)) {
+                    succeeded = true
                     val events = body.optJSONArray("events") ?: JSONArray()
                     if (cursor < 0) {
                         // Baseline: latest is the high-water mark; notify nothing.
@@ -100,9 +104,10 @@ class KanbanWatcherService : Service() {
                     }
                 }
             } catch (_: Exception) {
-                // Offline / gateway restart: retry on the next tick.
+                // Offline / gateway restart: retry with backoff.
             }
-            delay(POLL_MS)
+            failures = PollBackoff.nextFailureCount(failures, succeeded = succeeded)
+            delay(PollBackoff.nextDelay(failures, POLL_MS, POLL_MAX_MS))
         }
     }
 
@@ -220,6 +225,7 @@ class KanbanWatcherService : Service() {
         private const val NOTIF_ID_WATCH = 2001
         private const val NOTIF_ID_EVENT_BASE = 2100
         private const val POLL_MS = 20_000L
+        private const val POLL_MAX_MS = 5 * 60_000L
 
         /** Start or stop the watcher to match Kanban mode + login state. */
         fun sync(context: Context, enabled: Boolean) {

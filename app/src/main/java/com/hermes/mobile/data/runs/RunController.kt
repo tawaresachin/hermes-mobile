@@ -7,6 +7,7 @@ import com.hermes.mobile.data.model.Message
 import com.hermes.mobile.data.model.MessageRole
 import com.hermes.mobile.data.model.MessageStatus
 import com.hermes.mobile.network.HermesApiService
+import com.hermes.mobile.network.PollBackoff
 import com.hermes.mobile.notifications.ResponseWatcherService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +62,7 @@ class RunController @Inject constructor(
 ) {
     companion object {
         private const val POLL_INTERVAL_MS = 3_000L
+        private const val POLL_MAX_INTERVAL_MS = 30_000L
         private const val SLOW_POLL_INTERVAL_MS = 10_000L
         // A run whose status endpoint 404s (gateway restarted, TTL swept):
         // stop polling and settle the bubble from the session transcript.
@@ -391,12 +393,21 @@ class RunController @Inject constructor(
             var misses = 0
             while (true) {
                 // Event stream healthy -> status is just a watchdog tick;
-                // stream lost / never opened -> the 3s poll IS the delivery.
-                delay(if (eventSources.containsKey(sessionId)) SLOW_POLL_INTERVAL_MS else POLL_INTERVAL_MS)
+                // stream lost / never opened -> polling IS the delivery, so
+                // back off on consecutive misses (settle after a few attempts).
+                val delayMs = PollBackoff.pollingDelay(
+                    healthySse = eventSources.containsKey(sessionId),
+                    failures = misses,
+                    baseMs = POLL_INTERVAL_MS,
+                    slowMs = SLOW_POLL_INTERVAL_MS,
+                    capMs = POLL_MAX_INTERVAL_MS,
+                )
+                delay(delayMs)
                 val turn = _turns.value[sessionId] ?: break
                 val status = api.fetchRunStatus(turn.runId)
                 if (status == null) {
-                    if (++misses >= STATUS_MISS_LIMIT) {
+                    misses = PollBackoff.nextFailureCount(misses)
+                    if (misses >= STATUS_MISS_LIMIT) {
                         // Run state gone (gateway restart / sweep): settle from
                         // the session transcript — the server persisted the turn.
                         settleFromTranscript(sessionId)
@@ -404,7 +415,7 @@ class RunController @Inject constructor(
                     }
                     continue
                 }
-                misses = 0
+                misses = PollBackoff.nextFailureCount(misses, succeeded = true)
                 status.optString("note").takeIf { it.isNotBlank() }?.let { n ->
                     updateTurn(sessionId) { if (it.statusNote != n) it.copy(statusNote = n) else it }
                 }
