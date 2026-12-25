@@ -20,9 +20,11 @@ Pairs in one QR scan. Works with any Hermes Agent install — Windows, macOS, Li
 [all releases](https://github.com/tawaresachin/hermes-mobile/releases)
 
 One signed APK covers every device (Android 8+). Download → tap → allow unknown
-sources once → pair with your server's QR. Every release ships `SHA256SUMS` +
-a GPG detached signature (key published in the
-[plugin repo](https://github.com/tawaresachin/hermes-mobile-plugin/blob/main/docs/hermes-release-public-key.asc)).
+sources once → pair with your server's QR. The in-app updater verifies the APK's
+SHA-256 against `SHA256SUMS` from the same GitHub release. `SHA256SUMS.asc` (GPG
+detached signature, key published in the
+[plugin repo](https://github.com/tawaresachin/hermes-mobile-plugin/blob/main/docs/hermes-release-public-key.asc))
+is published for manual verification; the app does not check it.
 
 ## See it first
 
@@ -111,7 +113,9 @@ App and plugin are separate products with independent versions.
 contract (`scripts/check_versions.sh`, also installed as a pre-commit hook).
 
 The tag push publishes the app automatically: CI builds the release-signed APK, GPG-signs
-`SHA256SUMS`, and creates the GitHub release (`release.yml`). The signing key lives only in the
+`SHA256SUMS`, and creates the GitHub release (`release.yml`). The in-app updater verifies
+SHA-256 against `SHA256SUMS` from the same release; verify `SHA256SUMS.asc` manually if you
+want GPG-signature confirmation. The signing key lives only in the
 repo secrets `GPG_PRIVATE_KEY` / `GPG_PASSPHRASE` — never on a developer machine, never in a file.
 
 ```bash
