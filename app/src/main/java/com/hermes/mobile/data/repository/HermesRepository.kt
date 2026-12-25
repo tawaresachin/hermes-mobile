@@ -805,6 +805,9 @@ class HermesRepository @Inject constructor(
         apiService.clearConfig()
     }
 
+    suspend fun claimDevice(baseUrl: String, code: String, deviceName: String) =
+        apiService.claimDevice(baseUrl, code, deviceName)
+
     fun getBaseUrl(): String = apiService.getBaseUrl()
 
     suspend fun checkConnection(config: ServerConfig): ConnectionStatus {

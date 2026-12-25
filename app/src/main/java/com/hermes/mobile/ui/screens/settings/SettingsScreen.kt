@@ -121,17 +121,12 @@ fun SettingsScreen(
 
     // QR result handler
     fun handleQrResult(scanned: String, vm: SettingsViewModel) {
-        val uri = Uri.parse(scanned)
-        val url = when {
-            scanned.startsWith("hermes://connect") -> {
-                // Plugin QR format: hermes://connect?url=<enc>&key=<enc>
-                (uri.getQueryParameter("url") ?: "").trimEnd('/')
-            }
-            scanned.startsWith("http://") || scanned.startsWith("https://") -> {
-                scanned.trimEnd('/')
-            }
-            else -> scanned
+        val parsed = QrPairing.parse(scanned)
+        if (parsed == null) {
+            vm.setError("Not a valid Hermes pairing QR code")
+            return
         }
+        val url = parsed.url
         // SECURITY: only accept private/tailnet hosts from a QR — a phishing
         // QR (or a re-scanned screenshot) must not redirect credentials
         // (apiKey/claim/setup tokens) to an attacker's server.
@@ -139,13 +134,19 @@ fun SettingsScreen(
             vm.setError("Blocked host: only private/Tailscale/LAN addresses are accepted")
             return
         }
-        // API key from the QR — the sole credential (direct API posture)
-        val apiKey = uri.getQueryParameter("key")
-        if (!apiKey.isNullOrBlank()) {
-            vm.setApiKey(apiKey)
+        if (!parsed.pairCode.isNullOrBlank()) {
+            vm.setApiKey(parsed.apiKey.orEmpty())
+            vm.updateBaseUrl(url)
+            vm.claimPairing(url, parsed.pairCode, parsed.apiKey.orEmpty())
+        } else {
+            // Legacy key-only QR / bare URL: unchanged static-key flow.
+            if (!parsed.apiKey.isNullOrBlank()) {
+                vm.setApiKey(parsed.apiKey)
+                vm.setDeviceToken("")
+            }
+            vm.updateBaseUrl(url)
+            vm.testConnection()
         }
-        vm.updateBaseUrl(url)
-        vm.testConnection()
     }
 
     // QR scanner launcher (camera)

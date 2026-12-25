@@ -89,6 +89,7 @@ data class ServerConfig(
     val isConnected: Boolean = false,
     val apiKey: String = "",
     val setupToken: String = "",
+    val deviceToken: String = "",
 )
 
 // ─── Connection Status ───
