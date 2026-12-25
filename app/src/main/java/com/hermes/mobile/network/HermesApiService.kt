@@ -39,6 +39,16 @@ data class FetchResult<T>(val body: T?, val status: Int)
 /** Explicit JSON write verbs; `else -> POST` silently turned typos into writes. */
 enum class JsonMethod { POST, PATCH, PUT, DELETE }
 
+/** Result of claiming a one-time pair code for a per-device token. */
+data class ClaimedDevice(
+    val deviceId: String,
+    val deviceToken: String,
+    val deviceName: String,
+)
+
+/** Claim failed; [status] is the gateway HTTP status (0 = network failure). */
+class DeviceClaimException(val status: Int, message: String) : IOException(message)
+
 @Singleton
 class HermesApiService @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -81,6 +91,7 @@ class HermesApiService @Inject constructor(
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_API_KEY = "api_key"
         private const val KEY_SETUP_TOKEN = "setup_token"
+        private const val KEY_DEVICE_TOKEN = "device_token"
 
         /** A stream that stays silent this long is dead (hung provider,
          *  silently dropped connection) - kill it instead of waiting out
@@ -252,6 +263,16 @@ class HermesApiService @Inject constructor(
     private val prefs: SharedPreferences
         get() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Bare client for unauthenticated pairing claims: never attaches the old
+     * gateway key, even when the new server happens to share the same host. */
+    private val claimClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
     // ── Server URL persistence ──
     // baseUrl stays in plain prefs (non-secret); apiKey + setupToken go to
     // SecurePrefs (AES256-GCM at rest) - same store device creds use.
@@ -291,6 +312,7 @@ class HermesApiService @Inject constructor(
         secretPrefs.edit()
             .putString(KEY_API_KEY, cfg.apiKey.orEmpty())
             .putString(KEY_SETUP_TOKEN, cfg.setupToken.orEmpty())
+            .putString(KEY_DEVICE_TOKEN, cfg.deviceToken.orEmpty())
             .commit()
         // Invalidate the interceptor's in-memory key cache so
         // the next request picks up the fresh key without a
@@ -302,7 +324,11 @@ class HermesApiService @Inject constructor(
     fun clearConfig() {
         config = null
         prefs.edit().remove(KEY_BASE_URL).commit()
-        secretPrefs.edit().remove(KEY_API_KEY).remove(KEY_SETUP_TOKEN).commit()
+        secretPrefs.edit()
+            .remove(KEY_API_KEY)
+            .remove(KEY_SETUP_TOKEN)
+            .remove(KEY_DEVICE_TOKEN)
+            .commit()
         authInterceptor.refreshKeyCache()
     }
 
@@ -314,6 +340,7 @@ class HermesApiService @Inject constructor(
         // secure store once and scrub the plain copy.
         var apiKey = secretPrefs.getString(KEY_API_KEY, "") ?: ""
         var setupToken = secretPrefs.getString(KEY_SETUP_TOKEN, "") ?: ""
+        val deviceToken = secretPrefs.getString(KEY_DEVICE_TOKEN, "") ?: ""
         if (apiKey.isEmpty() || setupToken.isEmpty()) {
             val legacyPlain = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val legacyKey = legacyPlain.getString(KEY_API_KEY, "") ?: ""
@@ -332,6 +359,7 @@ class HermesApiService @Inject constructor(
             baseUrl = url,
             apiKey = apiKey,
             setupToken = setupToken,
+            deviceToken = deviceToken,
         )
         config = restored
         return restored
@@ -349,6 +377,50 @@ class HermesApiService @Inject constructor(
             .callTimeout(360, TimeUnit.SECONDS)
             .addInterceptor(authInterceptor)
             .build()
+    }
+
+    /** Claim a one-time pairing code for a per-device token. This call is
+     * unauthenticated by design and uses [claimClient], so an old API key is
+     * never sent to the (possibly different) server being paired. */
+    suspend fun claimDevice(
+        baseUrl: String,
+        code: String,
+        deviceName: String,
+    ): ClaimedDevice = withContext(Dispatchers.IO) {
+        val base = baseUrl.trimEnd('/')
+        val body = JSONObject()
+            .put("code", code)
+            .put("device_name", deviceName.ifBlank { "Hermes Mobile" })
+            .toString()
+            .toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder()
+            .url("$base/api/mobile/pair/claim")
+            .post(body)
+            .build()
+        try {
+            claimClient.newCall(request).execute().use { resp ->
+                val text = resp.body?.string() ?: ""
+                val json = try { JSONObject(text) } catch (_: Exception) { JSONObject() }
+                if (!resp.isSuccessful || !json.optBoolean("ok", true)) {
+                    val msg = json.optString("error").takeIf { it.isNotBlank() }
+                        ?: "Pairing failed (HTTP ${resp.code})"
+                    throw DeviceClaimException(resp.code, msg)
+                }
+                val token = json.optString("device_token")
+                if (token.isBlank()) {
+                    throw DeviceClaimException(resp.code, "Server did not return a device token")
+                }
+                ClaimedDevice(
+                    deviceId = json.optString("device_id"),
+                    deviceToken = token,
+                    deviceName = json.optString("device_name"),
+                )
+            }
+        } catch (e: DeviceClaimException) {
+            throw e
+        } catch (e: IOException) {
+            throw DeviceClaimException(0, e.message ?: "Could not reach the gateway to pair")
+        }
     }
 
     // ─── Health Check ───

@@ -1,6 +1,7 @@
 package com.hermes.mobile.ui.screens.settings
 
 import android.net.Uri
+import android.os.Build
 import java.util.Locale
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -9,6 +10,7 @@ import com.hermes.mobile.data.model.ConnectionStatus
 import com.hermes.mobile.data.model.ServerConfig
 import com.hermes.mobile.data.repository.HermesRepository
 import com.hermes.mobile.network.AuthInterceptor
+import com.hermes.mobile.network.DeviceClaimException
 import com.hermes.mobile.network.FetchResult
 import com.hermes.mobile.security.SecurePrefs
 import com.hermes.mobile.security.SecurePrefs.EncryptionStatus
@@ -194,6 +196,8 @@ data class SettingsUiState(
     // app into the user's account
     // Bridge API key (from hermes://connect payload) — persisted for refresh
     val apiKey: String = "",
+    // Per-device pairing token (M4) — preferred over apiKey when present
+    val deviceToken: String = "",
     // Server-scoped cards: typed, immutable, cleared on logout/re-pairing (MM-2)
     val profiles: List<AgentProfile> = emptyList(),
     val profilesLoading: Boolean = false,
@@ -351,6 +355,7 @@ class SettingsViewModel @Inject constructor(
                     baseUrl = saved.baseUrl,
                     setupToken = saved.setupToken,
                     apiKey = saved.apiKey,
+                    deviceToken = saved.deviceToken,
                 )
             }
         }
@@ -367,7 +372,7 @@ class SettingsViewModel @Inject constructor(
             repository.allSessions.collect {
                 val cfg = repository.getSavedConfig()
                 val paired = cfg != null && cfg.baseUrl.isNotBlank() &&
-                    !cfg.apiKey.isNullOrBlank()
+                    (!cfg.apiKey.isNullOrBlank() || !cfg.deviceToken.isNullOrBlank())
                 _uiState.update { it.copy(isLoggedIn = paired) }
             }
         }
@@ -409,13 +414,14 @@ class SettingsViewModel @Inject constructor(
     fun setError(msg: String) { _uiState.update { it.copy(authError = msg) } }
     fun setSetupToken(token: String) { _uiState.update { it.copy(setupToken = token) } }
     fun setApiKey(key: String) { _uiState.update { it.copy(apiKey = key) } }
+    fun setDeviceToken(token: String) { _uiState.update { it.copy(deviceToken = token) } }
 
     /** Log out = forget the pairing (URL + API key + tokens). */
     fun logout() {
         repository.clearSavedConnection()
         clearServerScopedState()
         _uiState.update {
-            it.copy(baseUrl = "", apiKey = "", setupToken = "",
+            it.copy(baseUrl = "", apiKey = "", deviceToken = "", setupToken = "",
                     isLoggedIn = false, connectionStatus = com.hermes.mobile.data.model.ConnectionStatus.DISCONNECTED)
         }
     }
@@ -1166,6 +1172,107 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Claim a one-time pair code for a per-device token, then verify the
+     * token with a health check. Saves the pairing only if the check passes;
+     * an old server (404 on the claim route) falls back to the QR's static key. */
+    fun claimPairing(url: String, code: String, qrApiKey: String = "") {
+        viewModelScope.launch {
+            val normalizedUrl = url.trimEnd('/')
+            if (normalizedUrl.startsWith("http://") && !isTrustedServerHost(normalizedUrl)) {
+                _uiState.update { it.copy(
+                    connectionStatus = ConnectionStatus.ERROR,
+                    authError = "Blocked: public http:// would send your key unencrypted.",
+                    errorDetail = "Blocked: public http:// would send your key unencrypted. Use a Tailscale/LAN address, or https://.",
+                ) }
+                return@launch
+            }
+            _uiState.update {
+                it.copy(connectionStatus = ConnectionStatus.CONNECTING, authError = null, errorDetail = null)
+            }
+            val deviceName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Hermes Mobile"
+            val claimed = try {
+                repository.claimDevice(normalizedUrl, code, deviceName)
+            } catch (e: DeviceClaimException) {
+                if (e.status == 404 && qrApiKey.isNotBlank()) {
+                    // Older plugin without /api/mobile/pair/claim: keep the old key flow.
+                    setApiKey(qrApiKey)
+                    setDeviceToken("")
+                    updateBaseUrl(normalizedUrl)
+                    testConnection()
+                    return@launch
+                }
+                val msg = e.message ?: "Pairing failed"
+                _uiState.update {
+                    it.copy(
+                        connectionStatus = ConnectionStatus.ERROR,
+                        authError = msg,
+                        errorDetail = msg,
+                    )
+                }
+                return@launch
+            } catch (e: Exception) {
+                val msg = e.message ?: "Pairing failed"
+                _uiState.update {
+                    it.copy(
+                        connectionStatus = ConnectionStatus.ERROR,
+                        authError = msg,
+                        errorDetail = msg,
+                    )
+                }
+                return@launch
+            }
+
+            val previous = repository.getSavedConfig()
+            val candidate = ServerConfig(
+                baseUrl = normalizedUrl,
+                apiKey = qrApiKey,
+                deviceToken = claimed.deviceToken,
+            )
+            try {
+                // healthCheck reads credentials through AuthInterceptor, so the
+                // candidate is staged in storage for the check and rolled back
+                // if the gateway rejects the freshly minted token.
+                repository.saveConfig(candidate)
+                val connected = repository.checkConnectionRaw(candidate)
+                if (connected) {
+                    if (previous?.baseUrl != normalizedUrl) clearServerScopedState()
+                    _uiState.update {
+                        it.copy(
+                            baseUrl = normalizedUrl,
+                            apiKey = qrApiKey,
+                            deviceToken = claimed.deviceToken,
+                            setupToken = "",
+                            isLoggedIn = true,
+                            connectionStatus = ConnectionStatus.CONNECTED,
+                            authError = null,
+                            errorDetail = null,
+                        )
+                    }
+                } else {
+                    if (previous != null) repository.saveConfig(previous) else repository.clearSavedConnection()
+                    val msg = "Paired, but the gateway health check failed — pairing was not saved."
+                    _uiState.update {
+                        it.copy(
+                            connectionStatus = ConnectionStatus.ERROR,
+                            authError = msg,
+                            errorDetail = msg,
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                if (previous != null) repository.saveConfig(previous) else repository.clearSavedConnection()
+                val msg = e.message ?: "Pairing verification failed"
+                _uiState.update {
+                    it.copy(
+                        connectionStatus = ConnectionStatus.ERROR,
+                        authError = msg,
+                        errorDetail = msg,
+                    )
+                }
+            }
+        }
+    }
+
     fun testConnection() {
         viewModelScope.launch {
             _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
@@ -1186,7 +1293,11 @@ class SettingsViewModel @Inject constructor(
                 ) }
                 return@launch
             }
-            val config = ServerConfig(baseUrl = normalizedUrl, apiKey = _uiState.value.apiKey)
+            val config = ServerConfig(
+                baseUrl = normalizedUrl,
+                apiKey = _uiState.value.apiKey,
+                deviceToken = _uiState.value.deviceToken,
+            )
             try {
                 val connected = repository.checkConnectionRaw(config)
                 if (!connected) {
@@ -1221,6 +1332,7 @@ class SettingsViewModel @Inject constructor(
                             baseUrl = normalizedUrl,
                             apiKey = _uiState.value.apiKey,
                             setupToken = _uiState.value.setupToken,
+                            deviceToken = _uiState.value.deviceToken,
                         )
                     )
                     _uiState.update { it.copy(isLoggedIn = true) }

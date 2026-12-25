@@ -63,7 +63,8 @@ class MainActivity : ComponentActivity() {
             var apiPaired by remember {
                 mutableStateOf(
                     repository.getSavedConfig()?.let {
-                        it.baseUrl.isNotBlank() && !it.apiKey.isNullOrBlank()
+                        it.baseUrl.isNotBlank() &&
+                            (!it.apiKey.isNullOrBlank() || !it.deviceToken.isNullOrBlank())
                     } == true
                 )
             }
@@ -71,7 +72,8 @@ class MainActivity : ComponentActivity() {
                 val cfgListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     if (key == "base_url") {
                         apiPaired = repository.getSavedConfig()?.let {
-                            it.baseUrl.isNotBlank() && !it.apiKey.isNullOrBlank()
+                            it.baseUrl.isNotBlank() &&
+                                (!it.apiKey.isNullOrBlank() || !it.deviceToken.isNullOrBlank())
                         } == true
                     }
                 }

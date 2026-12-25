@@ -25,6 +25,14 @@ class AuthInterceptor @Inject constructor(
         private const val KEY_API_KEY = "api_key"
         private const val KEY_DEVICE_TOKEN = "device_token"
         private const val DEVICE_TOKENS_NAME = "hermes_device_tokens"
+
+        /** Pick the single credential to send: device token first, static
+         * gateway key as fallback. Blank values count as absent. */
+        internal fun bearerFor(deviceToken: String?, apiKey: String?): String? = when {
+            !deviceToken.isNullOrBlank() -> deviceToken
+            !apiKey.isNullOrBlank() -> apiKey
+            else -> null
+        }
     }
 
     /** Cached encrypted store. Building EncryptedSharedPreferences means a
@@ -75,14 +83,19 @@ class AuthInterceptor @Inject constructor(
 
     /** In-memory key cache. Refreshed when updateApiKey() is called
      * (pairing/logout), not on every request. Also caches device tokens. */
+    @Volatile
     private var cachedApiKey: String? = null
+    @Volatile
     private var cachedDeviceToken: String? = null
+    @Volatile
+    private var loadedDeviceToken: Boolean = false
 
     /** Force-refresh the in-memory key cache. Called on pairing
      * and logout so the next request uses fresh credentials. */
     fun refreshKeyCache() {
         cachedApiKey = null
         cachedDeviceToken = null
+        loadedDeviceToken = false
     }
 
     /** Read the API key from secure storage. No plaintext fallback -
@@ -96,11 +109,11 @@ class AuthInterceptor @Inject constructor(
     }
 
     /** Read per-device token from secure storage. Returns null if
-     * not paired (M4). Device tokens are stored as plain string. */
+     * not paired (M4). */
     private fun readDeviceToken(): String? {
-        if (cachedDeviceToken == null && isEncryptionAvailable) {
-            val token = securePrefsResult?.prefs?.getString(KEY_DEVICE_TOKEN, null)
-            cachedDeviceToken = token
+        if (!loadedDeviceToken) {
+            cachedDeviceToken = securePrefsResult?.prefs?.getString(KEY_DEVICE_TOKEN, null)
+            loadedDeviceToken = true
         }
         return cachedDeviceToken
     }
@@ -134,13 +147,7 @@ class AuthInterceptor @Inject constructor(
             originalRequest.url.host.equals(baseHost, ignoreCase = true)
 
         // Get the auth token: device token takes priority over API key
-        val deviceToken = readDeviceToken()
-        val apiKey = readApiKey()
-        val authToken = when {
-            deviceToken != null -> deviceToken
-            apiKey.isNotBlank() -> apiKey
-            else -> null
-        }
+        val authToken = bearerFor(readDeviceToken(), readApiKey())
 
         // Only send auth token when we KNOW the configured host
         return if (authToken != null && sameServer) {
