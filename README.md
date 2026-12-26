@@ -38,13 +38,13 @@ is published for manual verification; the app does not check it.
 
 | Home | Chat | Voice | Sessions | Settings | Usage |
 |------|------|-------|----------|----------|-------|
-| [![Home](docs/gifs/01-home.gif)](docs/gifs/01-home.gif) | [![Chat](docs/gifs/02-chat.gif)](docs/gifs/02-chat.gif) | [![Voice](docs/gifs/03-voice.gif)](docs/gifs/03-voice.gif) | [![Sessions](docs/gifs/04-sessions.gif)](docs/gifs/04-sessions.gif) | [![Settings](docs/gifs/05-settings.gif)](docs/gifs/05-settings.gif) | [![Usage](docs/gifs/06-usage.gif)](docs/gifs/06-usage.gif) |
+| <a href="docs/gifs/01-home.gif"><img src="docs/gifs/01-home.gif" width="180" height="400" alt="Home"></a> | <a href="docs/gifs/02-chat.gif"><img src="docs/gifs/02-chat.gif" width="180" height="400" alt="Chat"></a> | <a href="docs/gifs/03-voice.gif"><img src="docs/gifs/03-voice.gif" width="180" height="400" alt="Voice"></a> | <a href="docs/gifs/04-sessions.gif"><img src="docs/gifs/04-sessions.gif" width="180" height="400" alt="Sessions"></a> | <a href="docs/gifs/05-settings.gif"><img src="docs/gifs/05-settings.gif" width="180" height="400" alt="Settings"></a> | <a href="docs/gifs/06-usage.gif"><img src="docs/gifs/06-usage.gif" width="180" height="400" alt="Usage"></a> |
 
-| Terminal | Kanban | Settings in detail | Voice dictation |
-|----------|--------|--------------------|-----------------|
-| [![Terminal](docs/gifs/07-terminal.gif)](docs/gifs/07-terminal.gif) | [![Kanban](docs/gifs/08-kanban.gif)](docs/gifs/08-kanban.gif) | [![Settings in detail](docs/gifs/09-settings-detail.gif)](docs/gifs/09-settings-detail.gif) | [![Voice dictation](docs/gifs/10-voice-dictation.gif)](docs/gifs/10-voice-dictation.gif) |
+| Terminal | Kanban | Settings in detail |
+|----------|--------|--------------------|
+| <a href="docs/gifs/07-terminal.gif"><img src="docs/gifs/07-terminal.gif" width="180" height="400" alt="Terminal"></a> | <a href="docs/gifs/08-kanban.gif"><img src="docs/gifs/08-kanban.gif" width="180" height="400" alt="Kanban"></a> | <a href="docs/gifs/09-settings-detail.gif"><img src="docs/gifs/09-settings-detail.gif" width="180" height="400" alt="Settings in detail"></a> |
 
-*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip gets as far as connecting to the gateway shell — typed commands didn't register through the emulator's keyboard injection — and voice dictation ends with "No speech detected" because an emulator has no microphone. Both work normally on a real phone.*
+*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip shows connecting to the gateway shell — typed commands didn't register through the emulator's keyboard injection, though they work on a real phone.*
 
 <p align="center"><img src="docs/assets/divider.svg" width="900" alt=""></p>
 
