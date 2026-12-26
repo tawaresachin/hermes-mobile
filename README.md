@@ -26,9 +26,18 @@ The in-app updater checks the APK's SHA-256 against `SHA256SUMS` from the same G
 <img src="docs/assets/hermes-mobile-demo.gif" width="260" alt="Hermes Mobile walkthrough: home, sessions, and settings">
 </p>
 
-| Home: status & recents | Chat: replies & files | Voice: press to talk | Sessions: everywhere | Settings: pairing | Usage & preferences |
-|---|---|---|---|---|---|
-| <img src="docs/screenshots/01-home.jpg" width="170"> | <img src="docs/screenshots/02-chat.jpg" width="170"> | <img src="docs/screenshots/03-voice.jpg" width="170"> | <img src="docs/screenshots/04-sessions.jpg" width="170"> | <img src="docs/screenshots/05-settings-connect.jpg" width="170"> | <img src="docs/screenshots/06-settings-usage.jpg" width="170"> |
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-home.jpg" width="200" alt="Home: status and recents"><br><sub>Home: status &amp; recents</sub></td>
+    <td align="center"><img src="docs/screenshots/02-chat.jpg" width="200" alt="Chat: replies and files"><br><sub>Chat: replies &amp; files</sub></td>
+    <td align="center"><img src="docs/screenshots/03-voice.jpg" width="200" alt="Voice: press to talk"><br><sub>Voice: press to talk</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/04-sessions.jpg" width="200" alt="Sessions: everywhere"><br><sub>Sessions: everywhere</sub></td>
+    <td align="center"><img src="docs/screenshots/05-settings-connect.jpg" width="200" alt="Settings: pairing"><br><sub>Settings: pairing</sub></td>
+    <td align="center"><img src="docs/screenshots/06-settings-usage.jpg" width="200" alt="Usage and preferences"><br><sub>Usage &amp; preferences</sub></td>
+  </tr>
+</table>
 
 ## Features
 
