@@ -770,6 +770,30 @@ class HermesApiService @Inject constructor(
     suspend fun jobAction(jobId: String, action: String): Boolean =
         runAction("/api/jobs/$jobId/$action", JSONObject())
 
+    /** POST /api/jobs — returns the gateway error text when the server rejects the job. */
+    suspend fun createJob(payload: JSONObject): Pair<Boolean, String?> = withContext(Dispatchers.IO) {
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
+            ?: return@withContext Pair(false, "Not connected to a server")
+        try {
+            val request = Request.Builder()
+                .url("$baseUrl/api/jobs")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            client.newCall(request).execute().use { r ->
+                if (r.isSuccessful) return@withContext Pair(true, null)
+                val body = runCatching { JSONObject(r.body?.string() ?: "") }.getOrNull()
+                val detail = body?.optString("detail").orEmpty().ifBlank {
+                    body?.optString("error").orEmpty().ifBlank { body?.optString("message").orEmpty() }
+                }
+                Pair(false, detail.ifBlank { "Server returned HTTP ${r.code}" })
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Pair(false, "Could not reach the server")
+        }
+    }
+
     suspend fun listSkills(): FetchResult<JSONArray> = withContext(Dispatchers.IO) {
         val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() }
             ?: return@withContext FetchResult(null, 0)

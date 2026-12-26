@@ -631,6 +631,7 @@ class HermesRepository @Inject constructor(
 
     suspend fun listJobs() = apiService.listJobs()
     suspend fun jobAction(jobId: String, action: String): Boolean = apiService.jobAction(jobId, action)
+    suspend fun createJob(payload: org.json.JSONObject): Pair<Boolean, String?> = apiService.createJob(payload)
     suspend fun listSkills() = apiService.listSkills()
     suspend fun toggleSkill(name: String, enabled: Boolean) = apiService.toggleSkill(name, enabled)
 
