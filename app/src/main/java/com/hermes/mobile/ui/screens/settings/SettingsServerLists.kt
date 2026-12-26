@@ -16,6 +16,12 @@ import com.hermes.mobile.ui.theme.*
 @Composable
 fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
     var expanded by remember { mutableStateOf(false) }
+    var showNewJob by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    var newSchedule by remember { mutableStateOf("") }
+    var newPrompt by remember { mutableStateOf("") }
+    var newDeliver by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
     Column {
         Row(
             modifier = Modifier.fillMaxWidth()
@@ -99,6 +105,51 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                     }
                     HorizontalDivider(thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                }
+                TextButton(onClick = { showNewJob = !showNewJob; localError = null }) {
+                    Text(if (showNewJob) "Cancel new job" else "New scheduled job")
+                }
+                if (showNewJob) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        OutlinedTextField(value = newName, onValueChange = { newName = it },
+                            label = { Text("Name") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth())
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(value = newSchedule, onValueChange = { newSchedule = it },
+                            label = { Text("Schedule (cron or 'every day at 9am')") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth())
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(value = newPrompt, onValueChange = { newPrompt = it },
+                            label = { Text("Prompt") }, modifier = Modifier.fillMaxWidth())
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(value = newDeliver, onValueChange = { newDeliver = it },
+                            label = { Text("Deliver to (optional)") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth())
+                        (localError ?: uiState.jobCreateError)?.let { msg ->
+                            Text(msg, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 6.dp))
+                        }
+                        Button(
+                            enabled = !uiState.jobCreating,
+                            onClick = {
+                                val name = newName.trim()
+                                val schedule = newSchedule.trim()
+                                val prompt = newPrompt.trim()
+                                if (name.isBlank()) { localError = "Name is required"; return@Button }
+                                if (prompt.isBlank()) { localError = "Prompt is required"; return@Button }
+                                JobScheduleValidator.error(schedule)?.let {
+                                    localError = it; return@Button
+                                }
+                                localError = null
+                                viewModel.createJob(name, schedule, prompt, newDeliver) {
+                                    newName = ""; newSchedule = ""; newPrompt = ""; newDeliver = ""
+                                    showNewJob = false
+                                }
+                            },
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) { Text(if (uiState.jobCreating) "Creating…" else "Create job") }
+                    }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text("Skills (${uiState.skills.size})",

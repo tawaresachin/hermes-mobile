@@ -177,6 +177,8 @@ data class SettingsUiState(
     // text carries the HTTP reason (rejected key vs missing route), so the
     // panel doesn't blame an old plugin for a 401.
     val serverListsError: String? = null,
+    val jobCreating: Boolean = false,
+    val jobCreateError: String? = null,
     // Model providers (server-side custom endpoints)
     val providers: List<org.json.JSONObject> = emptyList(),
     val providersLoading: Boolean = false,
@@ -1143,6 +1145,24 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             repository.jobAction(jobId, if (paused) "resume" else "pause")
             loadServerLists()
+        }
+    }
+
+    fun createJob(name: String, schedule: String, prompt: String, deliver: String, onCreated: () -> Unit) {
+        if (_uiState.value.jobCreating) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(jobCreating = true, jobCreateError = null) }
+            val payload = org.json.JSONObject()
+                .put("name", name.trim())
+                .put("schedule", schedule.trim())
+                .put("prompt", prompt.trim())
+            if (deliver.isNotBlank()) payload.put("deliver", deliver.trim())
+            val (ok, error) = repository.createJob(payload)
+            _uiState.update { it.copy(jobCreating = false, jobCreateError = if (ok) null else error) }
+            if (ok) {
+                onCreated()
+                loadServerLists()
+            }
         }
     }
 
