@@ -1,18 +1,26 @@
 # Hermes Mobile
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/tag/tawaresachin/hermes-mobile?label=version&color=blue&style=for-the-badge" alt="version">
+  <img src="https://img.shields.io/github/v/tag/tawaresachin/hermes-mobile?label=version&color=0088CC&style=for-the-badge" alt="version">
   <img src="https://img.shields.io/badge/Android-8.0%2B-green?style=for-the-badge&logo=android&logoColor=white" alt="android">
   <img src="https://img.shields.io/badge/License-MIT-brightgreen?style=for-the-badge" alt="MIT">
   <img src="https://img.shields.io/badge/works%20with-Hermes%20Agent-orange?style=for-the-badge" alt="hermes agent">
 </p>
 
+<p align="center">
+  <img src="docs/assets/hero.svg" width="860" alt="Hermes Mobile — chat, voice, terminal and Kanban from your phone">
+</p>
+
 Your Hermes Agent, in your pocket. A native Android app that connects **directly to the gateway
-running on your own computer or phone** (default port 8642) — chat, voice, files, and full server
-management from anywhere on your network or over Tailscale. No cloud relay, no bridge server, no
-app accounts: your agent, your machine, your key.
+running on your own computer or phone** (default port 8642) for chat, voice, files, and server
+management, over your network or Tailscale. There is no cloud relay, bridge server, or app account
+in between: the app talks to your agent with your API key.
 
 Pairs in one QR scan. Works with any Hermes Agent install — Windows, macOS, Linux, Termux.
+
+<p align="center">
+  <img src="docs/gifs/02-chat.gif" width="300" alt="Hermes Mobile chat: picking a model and getting a reply">
+</p>
 
 ## Download
 
@@ -26,15 +34,23 @@ detached signature, key published in the
 [plugin repo](https://github.com/tawaresachin/hermes-mobile-plugin/blob/main/docs/hermes-release-public-key.asc))
 is published for manual verification; the app does not check it.
 
-## See it first
+## See it in action
 
-| Home — status & recents | Chat — streaming + files | Voice — press to talk | Sessions — all platforms | Settings — pairing | Usage & prefs |
-|---|---|---|---|---|---|
-| <img src="docs/screenshots/01-home.jpg" width="170"> | <img src="docs/screenshots/02-chat.jpg" width="170"> | <img src="docs/screenshots/03-voice.jpg" width="170"> | <img src="docs/screenshots/04-sessions.jpg" width="170"> | <img src="docs/screenshots/05-settings-connect.jpg" width="170"> | <img src="docs/screenshots/06-settings-usage.jpg" width="170"> |
+| Home | Chat | Voice | Sessions | Settings | Usage |
+|------|------|-------|----------|----------|-------|
+| [![Home](docs/gifs/01-home.gif)](docs/gifs/01-home.gif) | [![Chat](docs/gifs/02-chat.gif)](docs/gifs/02-chat.gif) | [![Voice](docs/gifs/03-voice.gif)](docs/gifs/03-voice.gif) | [![Sessions](docs/gifs/04-sessions.gif)](docs/gifs/04-sessions.gif) | [![Settings](docs/gifs/05-settings.gif)](docs/gifs/05-settings.gif) | [![Usage](docs/gifs/06-usage.gif)](docs/gifs/06-usage.gif) |
+
+| Terminal | Kanban | Settings in detail | Voice dictation |
+|----------|--------|--------------------|-----------------|
+| [![Terminal](docs/gifs/07-terminal.gif)](docs/gifs/07-terminal.gif) | [![Kanban](docs/gifs/08-kanban.gif)](docs/gifs/08-kanban.gif) | [![Settings in detail](docs/gifs/09-settings-detail.gif)](docs/gifs/09-settings-detail.gif) | [![Voice dictation](docs/gifs/10-voice-dictation.gif)](docs/gifs/10-voice-dictation.gif) |
+
+*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip gets as far as connecting to the gateway shell — typed commands didn't register through the emulator's keyboard injection — and voice dictation ends with "No speech detected" because an emulator has no microphone. Both work normally on a real phone.*
+
+<p align="center"><img src="docs/assets/divider.svg" width="900" alt=""></p>
 
 ## Features
 
-### 💬 Chat, done right
+### 💬 Chat
 - **Streaming replies** with Markdown + syntax-highlighted code, Telegram-style UX
 - **Per-session model picker** — every model your server has, listed live (zero hardcoded
   models), with a Global toggle to set it server-wide; your choice sticks per session
@@ -50,7 +66,8 @@ is published for manual verification; the app does not check it.
   [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin) — it creates the
   worker profile and enables the gateway dispatcher, so Swarm works without a laptop
 - **Kanban** — your agent's task board, on the phone: open any board, create and assign tasks,
-  follow subtasks and comments, and act on a card without a laptop
+  follow subtasks and comments, and act on a card without a laptop. The entry appears in the
+  Home drawer once Kanban mode is on for your agent (Settings → Kanban Mode)
 
 ### 📁 Files
 - Send photos/documents to your agent; receive its output as **downloadable file cards**
@@ -59,7 +76,9 @@ is published for manual verification; the app does not check it.
 - One-tap **save to device** on every attachment
 
 ### 🎤 Voice
-- **Press to talk** (Whisper STT on your server), replies spoken back (TTS)
+- **Press to talk** in chat (Whisper STT on your server), replies spoken back (TTS)
+- **Voice screen** — a hands-free conversation view: tap the circle, speak any time, and Hermes
+  answers out loud. Optional "Hey Hermes" wake word in Settings
 
 ### 🗂 Sessions
 - **Always in sync** — the app auto-pulls every Hermes session (desktop, Telegram, CLI, other
@@ -67,12 +86,21 @@ is published for manual verification; the app does not check it.
   provenance chip per session. Transcripts download lazily the first time you open a session,
   and you can reply straight into a desktop/Telegram conversation from your phone
 
-### ⚙️ You own the server — from the phone
+### 🖥️ Terminal
+- A full shell on the gateway host, from the app (Home drawer → Terminal). Connects through the
+  authenticated API, so there's no separate SSH setup; the usual Ctrl-C / Esc / Tab toolbar is
+  built in
+
+### ⚙️ Server control, from the phone
 - **Settings:** connection card (URL/key/test, QR scan **camera or gallery**), chat text size,
-  Token Optimizer (shorter replies), auto-approve tools, keep computer awake, dark theme
+  Token Optimizer (shorter replies), auto-approve tools, keep computer awake, dark theme,
+  scheduled jobs & skills, capabilities, model providers, agent profiles, and server usage
+  counts (sessions, messages, tokens)
 - **About:** app + agent versions with an update check that can actually **update Hermes Agent
   and restart the gateway** — remotely
 - Crash reports upload themselves on next launch; "Share logs" ships the buffer
+
+<p align="center"><img src="docs/assets/divider.svg" width="900" alt=""></p>
 
 ## Get started (3 steps)
 
@@ -83,8 +111,7 @@ is published for manual verification; the app does not check it.
    deploys and enables the plugin itself — `hermes plugins list` must say `enabled`.
 2. On your phone: install the latest
    [Hermes Mobile APK](https://github.com/tawaresachin/hermes-mobile/releases).
-3. App → Settings → **Connect with QR** → scan. URL, API key, and connection test configure
-   themselves.
+3. App → Settings → **QR Code** → scan. URL, API key, and connection test configure themselves.
 
 Different network? Put both devices on [Tailscale](https://tailscale.com) (or any tunnel) — the
 QR carries the address your phone can reach.
@@ -130,6 +157,7 @@ repo secrets `GPG_PRIVATE_KEY` / `GPG_PASSPHRASE` — never on a developer machi
 | QR scan says unreachable | Same Wi-Fi/Tailscale? Settings → Test; regenerate QR on the server with `hermes-mobile-plugin qr` |
 | Files preview blank | Update the plugin (restart gateway after); tap ⋯ → Open externally |
 | Connected but voice fails | Check the agent's STT/TTS providers work on the server first |
+| Kanban missing from the Home drawer | Turn on Kanban Mode in Settings (your agent build must expose it). Just installed or upgraded the plugin? Restart the gateway so it loads the new code — routes from the old version stay 404 until then |
 | App crashed | Relaunch (it self-reports); Settings → About → Share logs |
 
 ## License
