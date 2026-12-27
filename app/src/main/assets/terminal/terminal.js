@@ -142,32 +142,35 @@
   // ── Input: every keystroke goes straight to the PTY. ──
   term.onData(function (data) { Bridge.input(data); });
 
-  // xterm ignores insertText events (dictation / IME commit paths); feed
-  // those through its input queue so nothing is lost.
-  (function installInputPatch() {
-    if (!textarea) return;
-    var handledKey;
-    var composing = false;
-    var imeKey = false;
-    var timer;
-    term.onKey(function (e) { handledKey = e.key; });
-    textarea.addEventListener('keydown', function (e) { imeKey = e.keyCode === 229; });
-    textarea.addEventListener('keyup', function () { handledKey = undefined; imeKey = false; });
-    textarea.addEventListener('compositionstart', function () {
-      clearTimeout(timer);
-      composing = true;
-    });
-    textarea.addEventListener('compositionend', function () {
-      timer = setTimeout(function () { composing = false; }, 0);
-    });
-    textarea.addEventListener('input', function (e) {
-      if (e.data && e.inputType === 'insertText' && !e.isComposing &&
-          !composing && !imeKey && e.data !== handledKey) {
-        term.input(e.data, true);
-      }
-      handledKey = undefined;
-    });
-  })();
+// Android IMEs commit text as insertText input events between keydown
+// and keyup; xterm.js _inputEvent requires _keyDownSeen=false (only true
+// after keyup), so those commits never reach onData. Forward them here.
+// Capture on the ancestor #terminal, not the textarea: at the target,
+// listeners run in registration order, so xterm's own input handler
+// (registered at open()) always beats one added here — an at-target
+// patch re-sends every commit xterm already emitted (doubled chars).
+// Intercept before the event reaches the textarea, forward once via
+// term.input(), and clear the value as xterm's handler would have.
+// Composing events pass through: xterm delivers them on compositionend.
+(function installInputPatch() {
+if (!textarea) return;
+// A real keydown (hardware keyboard) already reaches onData through
+// xterm's keydown path; swallow the echo input event it provokes.
+var keydownChar = null;
+root.addEventListener('keydown', function (e) {
+if (e.key && e.key.length === 1) keydownChar = e.key;
+}, true);
+root.addEventListener('keyup', function () { keydownChar = null; }, true);
+root.addEventListener('input', function (e) {
+if (e.target !== textarea || e.isComposing || !e.data) return;
+if (e.inputType && e.inputType.indexOf('insert') !== 0) return;
+e.stopPropagation();
+textarea.value = '';
+if (e.data === keydownChar) { keydownChar = null; return; }
+keydownChar = null;
+term.input(e.data, true);
+}, true);
+})();
 
   (function installTouch() {
     var start;
