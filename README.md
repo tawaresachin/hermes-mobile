@@ -18,10 +18,6 @@ in between: the app talks to your agent with your API key.
 
 Pairs in one QR scan. Works with any Hermes Agent install — Windows, macOS, Linux, Termux.
 
-<p align="center">
-  <img src="docs/gifs/02-chat.gif" width="300" alt="Hermes Mobile chat: picking a model and getting a reply">
-</p>
-
 ## Download
 
 [**⬇ Latest APK**](https://github.com/tawaresachin/hermes-mobile/releases/latest) ·
@@ -44,7 +40,7 @@ is published for manual verification; the app does not check it.
 |----------|--------|--------------------|-------------|
 | <a href="docs/gifs/07-terminal.gif"><img src="docs/gifs/07-terminal.gif" width="180" height="400" alt="Terminal"></a> | <a href="docs/gifs/08-kanban.gif"><img src="docs/gifs/08-kanban.gif" width="180" height="400" alt="Kanban"></a> | <a href="docs/gifs/09-settings-detail.gif"><img src="docs/gifs/09-settings-detail.gif" width="180" height="400" alt="Settings in detail"></a> | <a href="docs/assets/hermes-mobile-demo.gif"><img src="docs/assets/hermes-mobile-demo.gif" width="180" height="400" alt="Walkthrough: home, sessions and settings"></a> |
 
-*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip shows connecting to the gateway shell — typed commands didn't register through the emulator's keyboard injection, though they work on a real phone.*
+*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip predates the v0.1.45 soft-keyboard fix, so it only shows connecting to the gateway shell — typing into the terminal works now.*
 
 <p align="center"><img src="docs/assets/divider.svg" width="900" alt=""></p>
 
@@ -59,12 +55,11 @@ is published for manual verification; the app does not check it.
 - **Retry any message** from its menu; long turns keep running server-side even if you leave
   the screen — come back and everything is already there
 - **Context meter** above the input: live tokens used / window, straight from server truth
-- **Swarm mode** — a per-session toggle in the chat header: for substantive multi-part work your
-  agent orchestrates a real Kanban Swarm graph (parallel specialist workers → verifier →
-  synthesizer) instead of doing it serially itself; simple asks are still answered normally.
-  If your agent isn't configured for it yet, the app offers a one-tap install through
-  [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin) — it creates the
-  worker profile and enables the gateway dispatcher, so Swarm works without a laptop
+- **Swarm mode** — a per-session toggle in the chat header. For bigger multi-part jobs the agent
+  builds a Kanban Swarm graph (parallel specialists → verifier → synthesizer) and runs it in the
+  background. Simple asks are still answered normally. If Swarm isn't set up yet, the app offers a
+  one-tap install through [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin):
+  it creates the worker profile and enables the gateway dispatcher
 - **Kanban** — your agent's task board, on the phone: open any board, create and assign tasks,
   follow subtasks and comments, and act on a card without a laptop. The entry appears in the
   Home drawer once Kanban mode is on for your agent (Settings → Kanban Mode)
@@ -106,7 +101,7 @@ is published for manual verification; the app does not check it.
 
 1. On your computer: install [Hermes Agent](https://hermes-agent.nousresearch.com), then
    [`hermes-mobile-plugin`](https://github.com/tawaresachin/hermes-mobile-plugin) —
-   `python3 -m pip install git+https://github.com/tawaresachin/hermes-mobile-plugin && hermes-mobile-plugin install`
+   `python3 -m pip install hermes-mobile-plugin && hermes-mobile-plugin install`
    prints a QR (needs Python 3.10+). The install writes the API key, allows phone access,
    deploys and enables the plugin itself — `hermes plugins list` must say `enabled`.
 2. On your phone: install the latest
@@ -118,14 +113,14 @@ QR carries the address your phone can reach.
 
 ## Requirements
 
-- Hermes Agent with `hermes-mobile-plugin` installed, gateway running (api_server, port 8642)
+- Hermes Agent ≥ 0.23.6 with `hermes-mobile-plugin` installed, gateway running (api_server, port 8642)
 - Android 8.0+ (minSdk 26). Phone and server network-reachable (LAN / Tailscale / tunnel)
 
 ## Build from source
 
 ```bash
 ./gradlew :app:assembleDebug        # APK → app/build/outputs/apk/debug/
-./gradlew :app:testDebugUnitTest    # 165 unit tests
+./gradlew :app:testDebugUnitTest    # unit tests
 ```
 
 JDK 17+, Android SDK 35, Kotlin + Jetpack Compose (Material 3). Architecture: single Activity,
@@ -146,9 +141,19 @@ want GPG-signature confirmation. The signing key lives only in the
 repo secrets `GPG_PRIVATE_KEY` / `GPG_PASSPHRASE` — never on a developer machine, never in a file.
 
 ```bash
-./scripts/release.sh 0.0.48           # app only
-./scripts/release.sh none 0.0.7       # plugin only
+./scripts/release.sh 0.1.46           # app only
+./scripts/release.sh none 0.0.51      # plugin only
 ```
+
+## Security & privacy
+
+- The API key stays between your gateway and this app: it's written to your agent's config with
+  owner-only permissions, and the QR code contains it — treat the QR like a password and don't
+  share screenshots of the pairing page.
+- Plain HTTP on a trusted LAN is convenient but unencrypted. Off your LAN, put Tailscale Serve or
+  another HTTPS tunnel in front of the gateway (the plugin README walks through it).
+- Crash reports and shared logs go to your own agent's `~/.hermes/mobile-logs/` directory,
+  nowhere else.
 
 ## Troubleshooting
 
