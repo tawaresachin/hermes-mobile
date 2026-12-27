@@ -1,4 +1,6 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -253,7 +255,7 @@ fun MessageBubble(
                                 }
                                 shift.value > 90f && onDelete != null -> {
                                     swipeScope.launch {
-                                        shift.animateTo(maxPx * 1.1f, tween(140))
+                                        shift.animateTo(maxPx * 1.1f, tween(HermesMotion.durShort))
                                         shift.snapTo(0f)
                                     }
                                     onDelete()
@@ -285,7 +287,7 @@ fun MessageBubble(
                         contentDescription = if (selected) "Selected" else "Not selected",
                         tint = checkColor,
                         modifier = Modifier
-                            .padding(end = 8.dp)
+                            .padding(end = HermesSpacing.sm)
                             .size(22.dp)
                             .alpha(if (selected) 1f else 0.55f)
                     )
@@ -300,7 +302,7 @@ fun MessageBubble(
                     model = com.hermes.mobile.R.drawable.hermes_girl,
                     contentDescription = "Hermes",
                     modifier = Modifier
-                        .padding(end = 6.dp, bottom = 2.dp)
+                        .padding(end = 6.dp, bottom = HermesSpacing.xxs)
                         .size(32.dp)
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop
@@ -346,7 +348,7 @@ fun MessageBubble(
                     style = MaterialTheme.typography.labelSmall,
                     color = HermesPrimary,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 14.dp, bottom = 2.dp)
+                    modifier = Modifier.padding(start = 14.dp, bottom = HermesSpacing.xxs)
                 )
             }
             Surface(
@@ -363,10 +365,10 @@ fun MessageBubble(
                     if (message.replyToText?.isNotBlank() == true) {
                         Surface(
                             color = HermesPrimary.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 4.dp)
+                                .padding(bottom = HermesSpacing.xs)
                         ) {
                             Text(
                                 text = message.replyToText!!.trim(),
@@ -395,7 +397,7 @@ fun MessageBubble(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(300.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(MaterialTheme.shapes.small)
                                         .clickable(enabled = !isStreaming) {
                                             onImageTap?.invoke(absoluteImageUrl)
                                         },
@@ -409,7 +411,7 @@ fun MessageBubble(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 100.dp, max = 400.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(MaterialTheme.shapes.small)
                                         .clickable(enabled = !isStreaming) {
                                             onImageTap?.invoke(absoluteImageUrl)
                                         },
@@ -508,7 +510,7 @@ fun MessageBubble(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp),
+                                .padding(top = HermesSpacing.xs),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -525,7 +527,7 @@ fun MessageBubble(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 2.dp),
+                                .padding(top = HermesSpacing.xxs),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -544,16 +546,16 @@ fun MessageBubble(
                     }
                     // Telegram-style reaction badge (double-tap to toggle 👍)
                     if (message.reaction != null && !isStreaming) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(HermesSpacing.xxs))
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = MaterialTheme.shapes.small,
                             color = if (isUser) Color.White.copy(alpha = 0.18f)
                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                         ) {
                             Text(
                                 text = message.reaction!!,
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xxs)
                             )
                         }
                     }
@@ -564,7 +566,7 @@ fun MessageBubble(
                     // messages, so a one-off question/reply — the most common
                     // shape — never showed a time at all.
                     if (isLastInGroup) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(HermesSpacing.xxs))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End,
@@ -577,7 +579,7 @@ fun MessageBubble(
                                     color = if (isUser) Color.White.copy(alpha = 0.45f)
                                     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(HermesSpacing.xs))
                             }
                             Text(
                                 text = formatTime(message.timestamp),
@@ -588,7 +590,7 @@ fun MessageBubble(
                             )
                             if (isStreaming) {
                                 // Tiny streaming indicator
-                                Spacer(modifier = Modifier.width(2.dp))
+                                Spacer(modifier = Modifier.width(HermesSpacing.xxs))
                                 Box(
                                     modifier = Modifier
                                         .size(4.dp)
@@ -650,7 +652,7 @@ fun FullWidthTableOverlay(
     val table = parseTablesOf(displayContent) ?: return
     // EVERY table in the message renders (the first parser silently left a
     // second table as raw pipe text); prose is handled by the bubble itself.
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = HermesSpacing.sm)) {
         table.tables.forEach { rows -> MarkdownTable(rows, isDark) }
     }
 }
@@ -680,7 +682,7 @@ private fun VideoAttachmentRow(name: String, url: String, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(HermesSpacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -689,7 +691,7 @@ private fun VideoAttachmentRow(name: String, url: String, onClick: () -> Unit) {
                 tint = HermesPrimary,
                 modifier = Modifier.size(40.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,

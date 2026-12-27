@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
 import android.util.Log
@@ -80,7 +81,7 @@ fun WakeWordSelfTestRow() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.lg))
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Text(
                 text = if (running) "running…" else "run fixtures",
@@ -98,7 +99,7 @@ fun WakeWordSelfTestRow() {
                 Text(
                     text = report,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = HermesSpacing.xs),
                 )
             },
             confirmButton = { TextButton(onClick = { show = false }) { Text("Close") } },

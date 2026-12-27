@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -32,17 +33,17 @@ fun TypingIndicator() {
         modifier = Modifier
             .testTag("typing-indicator")
             .fillMaxWidth()
-            .padding(12.dp),
+            .padding(HermesSpacing.md),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceVariant,
             tonalElevation = 2.dp
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 delays.forEach { delayMs ->

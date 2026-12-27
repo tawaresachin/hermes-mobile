@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -32,12 +33,12 @@ fun FileAttachmentRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(HermesSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
     ) {
         Icon(
             imageVector = Icons.Filled.AttachFile,

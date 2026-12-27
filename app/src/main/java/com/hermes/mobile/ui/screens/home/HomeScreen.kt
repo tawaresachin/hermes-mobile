@@ -1,4 +1,6 @@
 package com.hermes.mobile.ui.screens.home
+import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
@@ -374,7 +376,7 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = HermesSpacing.lg)
         ) {
             // ── Fixed header (Telegram-style: title + status line) ──
             HomeHeader(
@@ -402,7 +404,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp),
+                        .padding(start = 20.dp, end = HermesSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -411,7 +413,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(vertical = 4.dp)
+                            .padding(vertical = HermesSpacing.xs)
                     )
                     IconButton(
                         onClick = { viewModel.clearError() },
@@ -431,8 +433,8 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = 12.dp,
-                    bottom = 24.dp
+                    top = HermesSpacing.md,
+                    bottom = HermesSpacing.xl
                 )
             ) {
                 // ── Recent Sessions ──
@@ -486,7 +488,7 @@ fun HomeScreen(
         // and panelOpen/context are declared here.)
         val slideX by animateDpAsState(
             targetValue = if (panelOpen) 0.dp else DRAWER_WIDTH_DP.dp,
-            animationSpec = tween(200),
+            animationSpec = tween(HermesMotion.durShort),
             label = "drawerX"
         )
 
@@ -605,15 +607,15 @@ internal fun HomeHeader(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(HermesSpacing.md))
 
         // Slim connection line (tap to refresh) — no hero card.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .clickable(onClick = onRefresh)
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = HermesSpacing.xs, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val dotColor = when (status) {
@@ -634,7 +636,7 @@ internal fun HomeHeader(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             Text(
                 text = statusText,
                 style = MaterialTheme.typography.labelLarge,
@@ -685,7 +687,7 @@ internal fun FeatureDrawerCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp)
+                .padding(start = HermesSpacing.lg, top = HermesSpacing.lg, end = HermesSpacing.lg, bottom = HermesSpacing.md)
         ) {
             // Close button: top-right of the panel itself.
             Row(
@@ -699,7 +701,7 @@ internal fun FeatureDrawerCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.sm))
             // Telegram-style glass tints: each row its own accent
             // (translucent over the opaque panel surface).
             FeaturePill(Icons.Filled.Mic, "Voice", onVoiceInput,
@@ -736,7 +738,7 @@ private fun FeaturePill(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         // Glass: translucent accent over the opaque panel — the
         // panel's solid background is what keeps the result uniform.
         color = accent.copy(alpha = 0.16f),
@@ -745,7 +747,7 @@ private fun FeaturePill(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = HermesSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -789,7 +791,7 @@ private fun RecentSessionsHeader(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier.padding(top = HermesSpacing.md)
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -798,14 +800,14 @@ private fun RecentSessionsHeader(
             text = "$sessionCount total",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 2.dp)
+            modifier = Modifier.padding(end = HermesSpacing.xxs)
         )
 
         // Clickable "See all" instead of IconButton to avoid min-size clipping
         Row(
             modifier = Modifier
                 .clickable(onClick = onSeeAll)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = HermesSpacing.xs, vertical = HermesSpacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -814,7 +816,7 @@ private fun RecentSessionsHeader(
                 color = HermesPrimary,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.width(2.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.xxs))
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,
                 contentDescription = "See all",
@@ -831,13 +833,13 @@ private fun RecentSessionsHeader(
 private fun EmptySessionsPlaceholder() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(HermesSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -846,14 +848,14 @@ private fun EmptySessionsPlaceholder() {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(48.dp)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.lg))
             Text(
                 text = "No recent sessions",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xs))
             Text(
                 text = "Start a new chat or resume a previous one",
                 style = MaterialTheme.typography.bodySmall,
@@ -901,21 +903,21 @@ private fun SwipeableSessionItem(
                 } else {
                     Color.Transparent
                 },
-                animationSpec = tween(300),
+                animationSpec = tween(HermesMotion.durMedium),
                 label = "dismissBgColor"
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .background(bgColor)
-                    .padding(end = 24.dp),
+                    .padding(end = HermesSpacing.xl),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 val scale by animateFloatAsState(
                     targetValue = if (dismissValue == SwipeToDismissBoxValue.EndToStart) 1.2f else 1f,
-                    animationSpec = tween(300),
+                    animationSpec = tween(HermesMotion.durMedium),
                     label = "deleteIconScale"
                 )
                 Icon(
@@ -982,7 +984,7 @@ private fun SessionItem(
             // the trailing timestamp even at rest.
             .background(MaterialTheme.colorScheme.background)
             .combinedClickable(onClick = onClick, onLongClick = onRename)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Telegram-style circular avatar (colored bg + initial)
@@ -1013,7 +1015,7 @@ private fun SessionItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xxs))
             Text(
                 text = preview,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1030,7 +1032,7 @@ private fun SessionItem(
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.xs))
 
         // Discoverable actions: swipe-to-delete has no affordance of its own.
         Box {

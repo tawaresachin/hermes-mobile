@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.terminal
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -319,7 +320,7 @@ internal fun TerminalControlBar(
             // One rounded container, two halves — the requested Up/Down pill.
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     .testTag("terminal_arrows"),
                 verticalAlignment = Alignment.CenterVertically
@@ -476,9 +477,9 @@ fun TerminalPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = HermesSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xxs)
             ) {
                 OutlinedTextField(
                     value = queryState.value,

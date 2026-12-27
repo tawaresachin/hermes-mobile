@@ -1,4 +1,5 @@
 package com.hermes.mobile
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,10 @@ import com.hermes.mobile.ui.screens.settings.SettingsScreen
 import com.hermes.mobile.ui.screens.terminal.TerminalScreen
 import com.hermes.mobile.ui.screens.voice.VoiceScreen
 import com.hermes.mobile.ui.theme.HermesPrimary
+import com.hermes.mobile.ui.theme.HermesMotion
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import com.hermes.mobile.notifications.AppForeground
 import com.hermes.mobile.wake.WakeCoordinator
 import com.hermes.mobile.wake.WakeDisposition
@@ -200,7 +205,11 @@ fun MainNavigation(
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
-            modifier = Modifier.padding(scaffoldPadding)
+            modifier = Modifier.padding(scaffoldPadding),
+            enterTransition = { fadeIn(tween(HermesMotion.durMedium, easing = HermesMotion.emphasized)) },
+            exitTransition = { fadeOut(tween(HermesMotion.durShort)) },
+            popEnterTransition = { fadeIn(tween(HermesMotion.durShort)) },
+            popExitTransition = { fadeOut(tween(HermesMotion.durShort)) }
         ) {
             composable(Screen.Home.route) {
                 HomeScreen(
@@ -251,7 +260,14 @@ fun MainNavigation(
             composable(Screen.Chat.route) {
                 if (isLoggedIn) {
                     ChatScreen(
-                        paddingValues = scaffoldPadding
+                        paddingValues = scaffoldPadding,
+                        onOpenSessions = {
+                            navController.navigate(Screen.Sessions.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
                     )
                 } else {
                     // Gate shown — the pending session id must NOT survive
@@ -399,7 +415,7 @@ fun SignInRequired(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(HermesSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -409,7 +425,7 @@ fun SignInRequired(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(48.dp)
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(HermesSpacing.lg))
         Text(
             text = "Sign in required",
             style = MaterialTheme.typography.titleMedium,
@@ -425,7 +441,7 @@ fun SignInRequired(
         Spacer(modifier = Modifier.height(20.dp))
         Button(onClick = onGoToSettings) {
             Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             Text("Go to Settings")
         }
     }

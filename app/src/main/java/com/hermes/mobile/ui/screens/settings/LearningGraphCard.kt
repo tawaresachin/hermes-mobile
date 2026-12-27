@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -51,7 +52,7 @@ fun LearningGraphCardContent(
             Icon(Icons.Filled.Share, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Learning graph", style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
@@ -74,18 +75,18 @@ fun LearningGraphCardContent(
         when {
             state.loading -> Text("Reading the host graph…", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp))
+                modifier = Modifier.padding(bottom = HermesSpacing.sm))
             state.status == LearningGraphStatus.FAILED -> Text(
                 state.error ?: "Could not load the learning graph.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(bottom = 8.dp))
+                modifier = Modifier.padding(bottom = HermesSpacing.sm))
             state.status == LearningGraphStatus.LOADED -> {
                 val skills = state.stats["learned_skills"] ?: state.nodes.count { it.kind == "skill" }.toString()
                 val memory = state.stats["memory_nodes"] ?: state.nodes.count { it.kind == "memory" }.toString()
                 val edges = state.stats["related_edges"] ?: state.edges.size.toString()
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.padding(bottom = 8.dp)) {
+                    modifier = Modifier.padding(bottom = HermesSpacing.sm)) {
                     GraphStat("Skills", skills)
                     GraphStat("Memory", memory)
                     GraphStat("Edges", edges)
@@ -97,7 +98,7 @@ fun LearningGraphCardContent(
                     onValueChange = { filter = it },
                     label = { Text("Filter nodes") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = HermesSpacing.sm)
                 )
 
                 val labels = state.nodes.associateBy { it.id }
@@ -116,19 +117,19 @@ fun LearningGraphCardContent(
                             ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 2.dp)
+                            modifier = Modifier.padding(vertical = HermesSpacing.xxs)
                         )
                     }
                     if (state.edges.isNotEmpty()) {
                         Text("Links", style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+                            modifier = Modifier.padding(top = HermesSpacing.sm, bottom = HermesSpacing.xxs))
                         state.edges.forEach { edge ->
                             val from = labels[edge.source]?.label ?: edge.source
                             val to = labels[edge.target]?.label ?: edge.target
                             Text("$from ↔ $to", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 2.dp))
+                                modifier = Modifier.padding(vertical = HermesSpacing.xxs))
                         }
                     }
                 }

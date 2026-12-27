@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -70,7 +71,7 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             Icon(Icons.Filled.Person, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Agent Profiles",
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
@@ -100,27 +101,27 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             }
             uiState.activeProfile?.let { active ->
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = HermesSpacing.sm),
                     color = HermesPrimary.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(HermesSpacing.md)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Star, contentDescription = null,
                                 tint = HermesPrimary, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(HermesSpacing.sm))
                             Text("Active Profile",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = HermesPrimary)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(HermesSpacing.sm))
                             Text(active.displayName.ifBlank { active.name },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f))
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(HermesSpacing.sm))
                         Row(Modifier.fillMaxWidth()) {
                             Text(active.description.ifBlank { "No description" },
                                 style = MaterialTheme.typography.bodySmall,
@@ -155,15 +156,15 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                         }
                         if (profile.isDefault) {
                             Surface(color = HermesPrimary.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(8.dp)) {
-                                Text("DEFAULT", modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                shape = MaterialTheme.shapes.small) {
+                                Text("DEFAULT", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = HermesPrimary)
                             }
                         } else if (isActive) {
                             Surface(color = SuccessGreen.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(8.dp)) {
-                                Text("ACTIVE", modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                shape = MaterialTheme.shapes.small) {
+                                Text("ACTIVE", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = SuccessGreen)
                             }
@@ -202,10 +203,10 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             }
             OutlinedButton(
                 onClick = { editing = null; showEditor = true },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = RoundedCornerShape(10.dp)) {
+                modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
+                shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 Text("Create Profile")
             }
             Text("Profiles are bot configurations with model, provider, and SOUL.md. Saved on the server.",
@@ -327,34 +328,34 @@ private fun ProfileEditorSheet(
                 label = { Text("Profile Name (slug)") },
                 enabled = !isEditing,
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
+                shape = MaterialTheme.shapes.small)
             if (isEditing) Text("The slug is fixed; rename via Display Name.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp))
-            Spacer(Modifier.height(8.dp))
+                modifier = Modifier.padding(top = HermesSpacing.xs))
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(value = displayName, onValueChange = { displayName = it; saveErr = null },
                 label = { Text("Display Name") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(8.dp))
+                shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(value = description, onValueChange = { description = it; saveErr = null },
                 label = { Text("Description") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(8.dp))
+                shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(value = model, onValueChange = { model = it; saveErr = null },
                 label = { Text("Model ID (optional, leave empty for server default)") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(8.dp))
+                shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(value = provider, onValueChange = { provider = it; saveErr = null },
                 label = { Text("Provider Slug (optional, e.g. custom:freellm)") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
+                shape = MaterialTheme.shapes.small)
             saveErr?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                    color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = HermesSpacing.xs))
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -371,7 +372,7 @@ private fun ProfileEditorSheet(
                             if (!ok) saveErr = err
                         }
                     },
-                    modifier = Modifier.weight(2f), shape = RoundedCornerShape(22.dp)) {
+                    modifier = Modifier.weight(2f), shape = MaterialTheme.shapes.extraLarge) {
                     if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     else Text(if (isEditing) "Update" else "Create")
                 }
@@ -409,7 +410,7 @@ private fun SoulEditorSheet(
                 error != null -> Text(error, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error)
                 loading -> Box(
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    modifier = Modifier.fillMaxWidth().padding(HermesSpacing.xxl),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(32.dp))
@@ -420,13 +421,13 @@ private fun SoulEditorSheet(
                         onValueChange = { draft = it; saveErr = null },
                         label = { Text("SOUL.md content (Markdown)") },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         visualTransformation = VisualTransformation.None,
                     )
                     saveErr?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                            color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = HermesSpacing.xs))
                     }
                 }
             }
@@ -442,7 +443,7 @@ private fun SoulEditorSheet(
                             if (!ok) saveErr = err
                         }
                     },
-                    modifier = Modifier.weight(2f), shape = RoundedCornerShape(22.dp)) {
+                    modifier = Modifier.weight(2f), shape = MaterialTheme.shapes.extraLarge) {
                     if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     else Text("Save")
                 }

@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -51,7 +52,7 @@ fun HermesAgentAboutRow(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.lg))
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Text(
                 text = when {
@@ -74,14 +75,14 @@ fun HermesAgentAboutRow(viewModel: SettingsViewModel) {
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         when {
             state.loading || state.applying -> CircularProgressIndicator(
                 modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             state.supported && !state.upToDate -> FilledTonalButton(
                 onClick = { viewModel.applyUpdate() },
                 modifier = Modifier.height(26.dp).defaultMinSize(minWidth = 0.dp, minHeight = 0.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = HermesSpacing.md, vertical = 0.dp),
             ) { Text("Update", fontSize = 13.sp) }
             else -> Icon(Icons.Filled.Refresh, contentDescription = "Check for update",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -112,7 +113,7 @@ fun HermesAppVersionRow(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.lg))
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Text(
                 text = when {
@@ -136,14 +137,14 @@ fun HermesAppVersionRow(viewModel: SettingsViewModel) {
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         when {
             state.checking || state.downloading -> CircularProgressIndicator(
                 modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             state.available -> FilledTonalButton(
                 onClick = { viewModel.downloadAppUpdate() },
                 modifier = Modifier.height(26.dp).defaultMinSize(minWidth = 0.dp, minHeight = 0.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(horizontal = HermesSpacing.md, vertical = 0.dp),
             ) { Text("Update", fontSize = 13.sp) }
             else -> Icon(Icons.Filled.Refresh, contentDescription = "Check for update",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

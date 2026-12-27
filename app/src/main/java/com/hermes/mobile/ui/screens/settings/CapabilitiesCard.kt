@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ fun CapabilitiesCardContent(
             Icon(Icons.Filled.Extension, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Capabilities",
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
@@ -125,7 +126,7 @@ private fun SectionDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.padding(vertical = HermesSpacing.sm),
     )
 }
 
@@ -133,10 +134,10 @@ private fun SectionDivider() {
 private fun SectionHeading(title: String, icon: ImageVector, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(HermesSpacing.sm))
         Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
     }
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(HermesSpacing.sm))
 }
 
 @Composable
@@ -144,7 +145,7 @@ private fun SectionNote(text: String, isError: Boolean = false) {
     Text(text, style = MaterialTheme.typography.bodySmall,
         color = if (isError) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xs))
 }
 
 @Composable
@@ -155,7 +156,7 @@ private fun CapabilitySection(
     state: CapabilitySectionState,
     emptyMessage: String,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.sm)) {
         SectionHeading(title, icon, iconColor)
         when (state.status) {
             CapabilitySectionStatus.IDLE -> SectionNote("Not loaded yet")
@@ -166,13 +167,13 @@ private fun CapabilitySection(
                 else state.items.forEachIndexed { i, item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(HermesSpacing.md), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.name, style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium)
@@ -189,10 +190,10 @@ private fun CapabilitySection(
                                 Surface(
                                     color = if (enabled) SuccessGreen.copy(alpha = 0.15f)
                                             else MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(if (enabled) "ENABLED" else "DISABLED",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (enabled) SuccessGreen
                                                 else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -217,7 +218,7 @@ private fun CapabilitySkillsSection(
     onToggle: (String, Boolean) -> Unit,
     loading: Boolean,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.sm)) {
         SectionHeading("Skills", Icons.Filled.Psychology, MaterialTheme.colorScheme.primary)
         state.toggleError?.let { SectionNote(it, isError = true) }
         when (state.status) {
@@ -229,13 +230,13 @@ private fun CapabilitySkillsSection(
                 else state.items.forEachIndexed { i, skill ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp),
+                        Row(Modifier.fillMaxWidth().padding(HermesSpacing.md),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +245,7 @@ private fun CapabilitySkillsSection(
                                     if (skill.essential) {
                                         Spacer(Modifier.width(6.dp))
                                         Surface(color = WarningAmber.copy(alpha = 0.15f),
-                                            shape = RoundedCornerShape(6.dp)) {
+                                            shape = MaterialTheme.shapes.small) {
                                             Text("ESSENTIAL", modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
                                                 style = MaterialTheme.typography.labelSmall, color = WarningAmber)
                                         }

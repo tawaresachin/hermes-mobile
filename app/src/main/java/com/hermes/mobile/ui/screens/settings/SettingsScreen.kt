@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.Manifest
 import android.content.Intent
@@ -216,7 +217,7 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 12.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = HermesSpacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -242,19 +243,19 @@ fun SettingsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(scrollState)
-                    .padding(start = 20.dp, end = 20.dp, top = 8.dp)
+                    .padding(start = 20.dp, end = 20.dp, top = HermesSpacing.sm)
             ) {
 
             // ─── 0. SECURITY WARNING (M6) ───
             // Show when encrypted storage is unavailable (keystore failure, etc.)
             if (uiState.encryptionStatus is EncryptionStatus.Unavailable) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = HermesSpacing.md),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(HermesSpacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -283,14 +284,14 @@ fun SettingsScreen(
                 if (uiState.pluginNeedsUpdate) {
                     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = HermesSpacing.md),
                         colors = androidx.compose.material3.CardDefaults.cardColors(
                             containerColor = androidx.compose.material3.MaterialTheme.colorScheme.errorContainer
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(HermesSpacing.md),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Icon(
@@ -332,13 +333,13 @@ fun SettingsScreen(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
  modifier = Modifier.fillMaxWidth(),
- shape = RoundedCornerShape(12.dp)
+ shape = MaterialTheme.shapes.medium
  )
                 uiState.connectionWarning?.let { warning ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
                         colors = CardDefaults.cardColors(containerColor = WarningAmber.copy(alpha = 0.15f)),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(10.dp),
@@ -349,7 +350,7 @@ fun SettingsScreen(
                                 tint = WarningAmber,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(HermesSpacing.sm))
                             Text(
                                 warning,
                                 style = MaterialTheme.typography.bodySmall,
@@ -358,19 +359,19 @@ fun SettingsScreen(
                         }
                     }
                 }
- Spacer(modifier = Modifier.height(8.dp))
+ Spacer(modifier = Modifier.height(HermesSpacing.sm))
 
                 // Action buttons: QR + Test side by side
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
                 ) {
                     // QR Code button
                     Button(
                         onClick = { showQrDialog = true },
                         enabled = uiState.connectionStatus != ConnectionStatus.CONNECTING,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = ButtonDefaults.buttonColors(containerColor = HermesPrimary)
                     ) {
                         Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -383,7 +384,7 @@ fun SettingsScreen(
                         onClick = { viewModel.testConnection() },
                         enabled = uiState.connectionStatus != ConnectionStatus.CONNECTING,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     ) {
                         if (uiState.connectionStatus == ConnectionStatus.CONNECTING) {
                             CircularProgressIndicator(
@@ -400,12 +401,12 @@ fun SettingsScreen(
                         text = err,
                         color = ErrorRed.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = HermesSpacing.sm)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 3. ACCOUNT ───
             SettingsSection("Account") {
@@ -450,10 +451,10 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(HermesSpacing.sm))
                         TextButton(onClick = { showLogoutConfirm = true }) {
                             Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(HermesSpacing.xs))
                             Text("Log Out")
                         }
                         if (showLogoutConfirm) {
@@ -508,13 +509,13 @@ fun SettingsScreen(
                         visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.small
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.sm))
                     Button(
                         onClick = { viewModel.testConnection() },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         colors = ButtonDefaults.buttonColors(containerColor = HermesPrimary)
                     ) {
                         Text("Connect")
@@ -522,7 +523,7 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 6. PREFERENCES ───
             SettingsSection("Preferences") {
@@ -545,9 +546,9 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = HermesPrimary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(MaterialTheme.shapes.small)
                                     .clickable { viewModel.resetChatFont() }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp))
+                                    .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xs))
                         }
                     } else null,
                 )
@@ -590,9 +591,9 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 6b. KANBAN MODE (agent-side board + dispatcher) ───
             SettingsSection("Kanban") {
@@ -616,7 +617,7 @@ fun SettingsScreen(
                     TextButton(onClick = onNavigateToKanban) {
                         Icon(Icons.Filled.Dashboard, contentDescription = null,
                             modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(HermesSpacing.sm))
                         Text("Open Kanban board")
                     }
                 }
@@ -636,7 +637,7 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 6c. WAKE WORD (on-device, no audio leaves the phone) ───
             SettingsSection("Wake word") {
@@ -668,7 +669,7 @@ fun SettingsScreen(
                     else "Android shows a mic notification while \"Hey Hermes\" listens.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    modifier = Modifier.padding(vertical = HermesSpacing.sm)
                 )
                 if (com.hermes.mobile.BuildConfig.DEBUG) {
                     WakeDiagnosticsPanel(
@@ -682,7 +683,7 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 7. SERVER (update + cron jobs + skills, live from gateway) ───
             SettingsSection("Server") {
@@ -704,14 +705,14 @@ fun SettingsScreen(
                 ProvidersCard(viewModel = viewModel, uiState = uiState)
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 7d. AGENT PROFILES (server-side bot profiles with SOUL.md) ───
             SettingsSection("Agent Profiles") {
                 ProfilesCard(viewModel = viewModel, uiState = uiState)
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 8. USAGE ───
             SettingsSection("Usage") {
@@ -757,7 +758,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.xxs))
                 Text(
                     text = if (uiState.usageIsServer)
                         "From the Hermes server token ledger"
@@ -765,11 +766,11 @@ fun SettingsScreen(
                         "Local counts — server not reachable",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = HermesSpacing.xxs)
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             // ─── 8. ABOUT ───
             SettingsSection("About") {
@@ -778,7 +779,7 @@ fun SettingsScreen(
                 // arrow becomes an Update button (same language as the
                 // Agent Version row below).
                 HermesAppVersionRow(viewModel = viewModel)
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.sm))
                 // Device row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -789,14 +790,14 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.lg))
                     Text(
                         text = "${Build.MANUFACTURER} ${Build.MODEL}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.sm))
                 // OS row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -807,21 +808,21 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.lg))
                     Text(
                         text = Build.VERSION.RELEASE,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.sm))
                 HermesAgentAboutRow(viewModel = viewModel)
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.lg))
 
                 // Plain text buttons (no box)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
                 ) {
                     val diagUploadResult by viewModel.diagUploadResult.collectAsState()
                     val scope = rememberCoroutineScope()
@@ -879,7 +880,7 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xl))
         }
     }
 
@@ -910,7 +911,7 @@ fun SettingsScreen(
                             "Check it says 'enabled':  hermes plugins list"
                         )
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.lg))
                     SetupHelpSection(
                         title = "2. On this phone",
                         steps = listOf(
@@ -920,7 +921,7 @@ fun SettingsScreen(
                             "Tap 'Test' — green means you are connected"
                         )
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.lg))
                     SetupHelpSection(
                         title = "3. If the phone can't connect",
                         steps = listOf(
@@ -931,7 +932,7 @@ fun SettingsScreen(
                             "Scan the QR again — it will carry the new address"
                         )
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.lg))
                     SetupHelpSection(
                         title = "Good to know",
                         steps = listOf(
@@ -943,7 +944,7 @@ fun SettingsScreen(
                     )
                 }
             },
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.large,
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
@@ -957,13 +958,13 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 32.dp)
+                    .padding(bottom = HermesSpacing.xxl)
             ) {
                 Text(
                     text = "Connect with QR",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                    modifier = Modifier.padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg)
                 )
                 HorizontalDivider()
 
@@ -986,11 +987,11 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = HermesPrimary)
-                        Spacer(Modifier.width(16.dp))
+                        Spacer(Modifier.width(HermesSpacing.lg))
                         Column {
                             Text("Scan with Camera", style = MaterialTheme.typography.bodyLarge)
                             Text("Point camera at the QR code", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1011,11 +1012,11 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.Upload, contentDescription = null, tint = HermesPrimary)
-                        Spacer(Modifier.width(16.dp))
+                        Spacer(Modifier.width(HermesSpacing.lg))
                         Column {
                             Text("Choose from Gallery", style = MaterialTheme.typography.bodyLarge)
                             Text("Pick a screenshot of the QR code", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1033,7 +1034,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1077,7 +1078,7 @@ private fun ConnectionStatusHeader(
         }
     }
 
-    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+    Column(modifier = Modifier.padding(bottom = HermesSpacing.sm)) {
         // Text + refresh left-aligned with a small gap — no SpaceBetween
         // stretch (it parked a dead hole mid-card).
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1087,7 +1088,7 @@ private fun ConnectionStatusHeader(
                     .clip(CircleShape)
                     .background(statusColor)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             Text(
                 text = if (status == ConnectionStatus.CONNECTED && routeLabel.isNotBlank()) {
                     "$statusText $routeLabel"
@@ -1115,7 +1116,7 @@ private fun ConnectionStatusHeader(
             }
         }
         if (errorDetail != null && status == ConnectionStatus.ERROR) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xs))
             Text(
                 errorDetail,
                 style = MaterialTheme.typography.bodySmall,
@@ -1138,7 +1139,7 @@ private fun WakeDiagnosticsPanel(
             modifier = Modifier.fillMaxWidth()
                 .clickable { onExpandedChange(!expanded) }
                 .semantics { contentDescription = "Wake diagnostics" }
-                .padding(vertical = 8.dp),
+                .padding(vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1146,7 +1147,7 @@ private fun WakeDiagnosticsPanel(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             Text(
                 text = "${diagnostics.state} · RMS ${diagnostics.rms}",
                 style = MaterialTheme.typography.labelSmall,
@@ -1166,8 +1167,8 @@ private fun WakeDiagnosticsPanel(
             WakeDiagnosticLine("Fires", diagnostics.fires.toString())
             WakeDiagnosticLine("Last result / error", diagnostics.lastError)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.lg),
             ) {
                 Text(
                     text = "Test mic",
@@ -1191,7 +1192,7 @@ private fun WakeDiagnosticsPanel(
 @Composable
 private fun WakeDiagnosticLine(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xxs),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
@@ -1203,7 +1204,7 @@ private fun WakeDiagnosticLine(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = HermesSpacing.md),
         )
     }
 }

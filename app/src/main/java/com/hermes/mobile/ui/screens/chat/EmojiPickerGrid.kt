@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -37,9 +38,9 @@ fun EmojiPickerGrid(
     ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(8),
-            modifier = Modifier.padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(HermesSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
         ) {
             items(EMOJIS.size) { index ->
                 Text(
@@ -49,7 +50,7 @@ fun EmojiPickerGrid(
                         .size(36.dp)
                         .clip(CircleShape)
                         .clickable { onEmojiSelected(EMOJIS[index]) }
-                        .then(Modifier.padding(2.dp)),
+                        .then(Modifier.padding(HermesSpacing.xxs)),
                     textAlign = TextAlign.Center
                 )
             }

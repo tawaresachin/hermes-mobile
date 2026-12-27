@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.voice
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.Manifest
 import android.app.Activity
@@ -187,7 +188,7 @@ fun VoiceScreen() {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(HermesSpacing.xs))
                 IconButton(onClick = { showModelPicker = true }) {
                     Icon(Icons.Filled.Tune, contentDescription = "Change model")
                 }
@@ -203,15 +204,15 @@ fun VoiceScreen() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .padding(horizontal = HermesSpacing.lg, vertical = 6.dp)
+                .clip(MaterialTheme.shapes.medium)
                 .background(Color(0xFF12141C))
                 .clickable { showSessionSheet = true }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = HermesSpacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Forum, contentDescription = null, tint = HermesPrimary, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             val current = sessions.firstOrNull { it.id == selectedSessionId }
             Text(
                 text = current?.title?.takeIf { it.isNotBlank() }
@@ -227,7 +228,7 @@ fun VoiceScreen() {
                 style = MaterialTheme.typography.labelMedium,
                 color = HermesPrimary,
             )
-            Spacer(modifier = Modifier.width(2.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.xxs))
             Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = HermesPrimary, modifier = Modifier.size(18.dp))
         }
 
@@ -237,7 +238,7 @@ fun VoiceScreen() {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.sm),
             verticalArrangement = Arrangement.Bottom
         ) {
             if (turns.isEmpty() && convStatus == null) {
@@ -261,7 +262,7 @@ fun VoiceScreen() {
                             turn.userText,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(HermesSpacing.md)
                         )
                     }
                 }
@@ -278,12 +279,12 @@ fun VoiceScreen() {
                                 text = if (turn.assistantText.isBlank()) "…" else turn.assistantText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(12.dp)
+                                modifier = Modifier.padding(HermesSpacing.md)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.md))
             }
         }
 
@@ -320,7 +321,7 @@ fun VoiceScreen() {
                     (convPhase == ConversationPhase.Off && convStatus != null)
                 ) MaterialTheme.colorScheme.error else HermesPrimary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
+                modifier = Modifier.padding(horizontal = HermesSpacing.xl)
             )
             // Permanently denied mic permission: the system dialog will never
             // reappear, so the only fix is app settings — give the user a
@@ -355,17 +356,17 @@ fun VoiceScreen() {
                     onResolve = { choice -> vm.resolveApproval(choice) },
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
             if (conversationOn) {
                 TextButton(onClick = { vm.stopConversation() }) {
                     Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.sm))
                     Text("Stop conversation")
                 }
             } else {
                 OutlinedButton(onClick = { beginConversation() }) {
                     Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.sm))
                     Text("Start conversation")
                 }
             }
@@ -402,37 +403,37 @@ fun VoiceScreen() {
             onDismissRequest = { showSessionSheet = false },
             sheetState = sheetState
         ) {
-            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Column(modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xs)) {
                 Text(
                     "Voice session",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(start = HermesSpacing.md, bottom = HermesSpacing.sm)
                 )
                 // New conversation pinned first — always available.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .clickable {
                             showSessionSheet = false
                             vm.clearTurns()
                             vm.startNewSession()
                         }
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .padding(horizontal = HermesSpacing.md, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Filled.AddComment, contentDescription = null, tint = HermesPrimary)
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.md))
                     Text("New conversation", style = MaterialTheme.typography.bodyLarge, color = HermesPrimary)
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(modifier = Modifier.padding(vertical = HermesSpacing.xs))
                 LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
                     items(sessions, key = { it.id }) { s ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(MaterialTheme.shapes.medium)
                                 .background(
                                     if (s.id == selectedSessionId)
                                         HermesPrimary.copy(alpha = 0.08f)
@@ -443,7 +444,7 @@ fun VoiceScreen() {
                                     vm.clearTurns()
                                     showSessionSheet = false
                                 }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -467,7 +468,7 @@ fun VoiceScreen() {
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.lg))
             }
         }
     }

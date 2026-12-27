@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -28,18 +29,18 @@ fun SettingsSection(
             style = MaterialTheme.typography.labelSmall,
             letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
+            modifier = Modifier.padding(start = HermesSpacing.md, bottom = 6.dp)
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.md),
                 content = content
             )
         }
@@ -59,7 +60,7 @@ fun SettingsToggle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = HermesSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -73,7 +74,7 @@ fun SettingsToggle(
                 .size(22.dp)
                 .clickable(enabled = enabled) { onCheckedChange(!checked) }
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.md))
         Column(modifier = Modifier
             .weight(1f)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }) {
@@ -119,7 +120,7 @@ fun SetupHelpSection(title: String, steps: List<String>) {
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         color = HermesPrimary,
-        modifier = Modifier.padding(bottom = 8.dp)
+        modifier = Modifier.padding(bottom = HermesSpacing.sm)
     )
     steps.forEachIndexed { index, step ->
         Row(

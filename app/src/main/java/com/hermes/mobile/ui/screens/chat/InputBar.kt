@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -24,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -63,6 +66,7 @@ fun InputBar(
     enabled: Boolean,
     serverCommands: List<ServerCommand> = emptyList()
 ) {
+    val haptics = LocalHapticFeedback.current
     // ── Slash command state ──
     var commandsSheetOpen by remember { mutableStateOf(false) }
     var commandSearch by remember { mutableStateOf("") }
@@ -114,12 +118,12 @@ fun InputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .padding(horizontal = HermesSpacing.sm, vertical = 6.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
                     .background(
                         if (LocalDarkTheme.current) InputBarDark else InputBarLight
                     )
-                    .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                    .padding(start = HermesSpacing.xs, end = HermesSpacing.xs, top = HermesSpacing.xxs, bottom = HermesSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                     val hasContent = inputText.isNotBlank() || pendingAttachments.isNotEmpty()
@@ -132,7 +136,7 @@ fun InputBar(
                                 commandsSheetOpen = true
                                 commandSearch = ""
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.large,
                             color = HermesPrimary,
                             enabled = enabled
                         ) {
@@ -149,7 +153,7 @@ fun InputBar(
                                 )
                             }
                         }
-                        Spacer(Modifier.width(2.dp))
+                        Spacer(Modifier.width(HermesSpacing.xxs))
                     }
 
                     // ── 1. Emoji button (flat outline smiley, Telegram tint) ──
@@ -191,7 +195,7 @@ fun InputBar(
                             unfocusedIndicatorColor = Color.Transparent,
                             cursorColor = HermesPrimary
                         ),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
                         singleLine = false,
                         maxLines = 4,
                         enabled = enabled
@@ -251,7 +255,7 @@ fun InputBar(
                     // Empty input → mic; text/attachment present → send replaces it.
                     if (hasContent) {
                         FilledIconButton(
-                            onClick = onSend,
+                            onClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend() },
                             modifier = Modifier.size(40.dp),
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -300,12 +304,12 @@ fun InputBar(
                                 it.description.lowercase().contains(query)
                         }
                     }
-                    Column(Modifier.padding(bottom = 16.dp)) {
+                    Column(Modifier.padding(bottom = HermesSpacing.lg)) {
                         Text(
                             "Commands",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.md)
                         )
                         // Find field — the registry is ~200 strong.
                         OutlinedTextField(
@@ -332,19 +336,19 @@ fun InputBar(
                                 }
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(22.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
                             textStyle = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .padding(bottom = 8.dp)
+                                .padding(bottom = HermesSpacing.sm)
                         )
                         if (matched.isEmpty()) {
                             Text(
                                 "No command matches \u201C${commandSearch.trim()}\u201D",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.lg)
                             )
                         }
                         LazyColumn(Modifier.heightIn(max = 460.dp)) {

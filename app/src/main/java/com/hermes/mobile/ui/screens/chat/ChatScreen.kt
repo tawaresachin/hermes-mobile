@@ -1,4 +1,6 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.Manifest
 import android.content.Context
@@ -1492,7 +1494,8 @@ data class PendingAttachment(
 )
 @Composable
 fun ChatScreen(
-    paddingValues: PaddingValues
+    paddingValues: PaddingValues,
+    onOpenSessions: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -1904,10 +1907,10 @@ fun ChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(HermesSpacing.xs))
                 // Hermes logo — the golden Caduceus (circle‑clipped)
                 Image(
                     painter = painterResource(R.drawable.hermes_caduceus),
@@ -1916,16 +1919,16 @@ fun ChatScreen(
                         .size(32.dp)
                         .clip(CircleShape)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 // Model chip (tappable — opens model picker)
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .clickable {
                             vm.loadModels()
                             showModelPicker = true
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
@@ -1957,7 +1960,7 @@ fun ChatScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.xs))
                     Icon(
                         imageVector = Icons.Filled.ArrowDropDown,
                         contentDescription = "Select model",
@@ -1985,6 +1988,15 @@ fun ChatScreen(
                             "Swarm mode on, agent not ready"
                         } else "Swarm mode",
                         tint = if (swarmActive) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // Sessions — chat-centric entry (drawer-less): one tap from
+                // the header instead of a Home round-trip.
+                IconButton(onClick = onOpenSessions) {
+                    Icon(
+                        imageVector = Icons.Filled.History,
+                        contentDescription = "Sessions",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 // Search
@@ -2145,7 +2157,7 @@ fun ChatScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
                     action = { TextButton(onClick = { vm.dismissError() }) { Text("Dismiss") } },
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -2163,7 +2175,7 @@ fun ChatScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
                     action = { TextButton(onClick = { vm.dismissSwarmNotice() }) { Text("OK") } },
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -2195,10 +2207,10 @@ fun ChatScreen(
                     modifier = Modifier
                         .fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 8.dp,
-                        end = 8.dp,
-                        top = 2.dp,
-                        bottom = 2.dp
+                        start = HermesSpacing.sm,
+                        end = HermesSpacing.sm,
+                        top = HermesSpacing.xxs,
+                        bottom = HermesSpacing.xxs
                     )
                 ) {
                     // Reversed list: FIRST declared items render at the
@@ -2222,8 +2234,8 @@ fun ChatScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    .padding(horizontal = HermesSpacing.xs, vertical = HermesSpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                             ) {
                                 toolCalls.forEach { toolCall -> ToolCallCard(toolCall = toolCall) }
                             }
@@ -2260,7 +2272,7 @@ fun ChatScreen(
                         // reverseLayout: index grows UPWARD, so the gap toward
                         // the OLDER neighbor (above) is this item's TOP
                         // padding — tight 1dp inside a group, 6dp between
-                        // groups (replaces the old uniform spacedBy(2.dp)).
+                        // groups (replaces the old uniform spacedBy(HermesSpacing.xxs)).
                         Column(
                             Modifier.padding(top = if (isGroupStart) 6.dp else 1.dp)
                         ) {
@@ -2421,7 +2433,7 @@ fun ChatScreen(
                                         HermesPrimary,
                                         CircleShape
                                     )
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    .padding(horizontal = HermesSpacing.xs, vertical = 1.dp)
                             )
                         }
                     }
@@ -2433,7 +2445,7 @@ fun ChatScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp)
+                .padding(bottom = HermesSpacing.md)
         ) {
             SnackbarHost(hostState = snackbarHostState)
         }
@@ -2489,15 +2501,15 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 12.dp, vertical = 0.dp),
+                    .padding(horizontal = HermesSpacing.md, vertical = 0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LinearProgressIndicator(
                     progress = { fraction },
                     modifier = Modifier
                         .weight(1f)
-                        .height(2.dp)
-                        .clip(RoundedCornerShape(1.dp)),
+                        .height(HermesSpacing.xxs)
+                        .clip(MaterialTheme.shapes.extraSmall),
                     color = meterColor,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
@@ -3145,7 +3157,7 @@ private fun SelectionActionBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -3193,16 +3205,16 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .width(4.dp)
-                .height(32.dp)
-                .background(HermesPrimary, RoundedCornerShape(2.dp))
+                .width(HermesSpacing.xs)
+                .height(HermesSpacing.xxl)
+                .background(HermesPrimary, MaterialTheme.shapes.extraSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Editing your message",
@@ -3224,7 +3236,7 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
                 modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.xs))
         FilledIconButton(
             onClick = onSend,
             modifier = Modifier.size(32.dp),
@@ -3260,7 +3272,7 @@ private fun SwarmSetupDialog(
                     SwarmSetup.installReason(status),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.md))
                 Text(
                     "One tap installs it on your agent: hermes-mobile-plugin creates a \"swarm\" " +
                         "worker profile, turns the kanban toolset on for chat sessions and enables the " +
@@ -3279,7 +3291,7 @@ private fun SwarmSetupDialog(
                         strokeWidth = 2.dp,
                         color = HermesPrimary
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 }
                 Text(if (installing) "Setting up…" else "Set up now")
             }
@@ -3314,7 +3326,7 @@ private fun ForwardDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelect(s.id) }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = HermesSpacing.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -3340,11 +3352,11 @@ private fun DatePill(text: String) {
     // fillMaxWidth + centered text: `align` only exists in BoxScope, and
     // this Surface is called from a Column (inside the flipped list item).
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = HermesSpacing.xs)
     ) {
         Text(
             text = text,
@@ -3383,7 +3395,7 @@ private fun ThinkingSubtitle(): String {
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(400, easing = LinearEasing),
+            animation = tween(HermesMotion.durLong, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "dots"
@@ -3428,7 +3440,7 @@ private fun ChatSearchBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -3436,7 +3448,7 @@ private fun ChatSearchBar(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         TextField(
             value = query,
             onValueChange = onQueryChange,
@@ -3470,7 +3482,7 @@ private fun ChatSearchBar(
                 text = "${position + 1}/$resultCount",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 8.dp)
+                modifier = Modifier.padding(end = HermesSpacing.sm)
             )
         }
         IconButton(onClick = onClose) {
@@ -3504,7 +3516,7 @@ private fun ImageViewerDialog(url: String, onDismiss: () -> Unit) {
                     contentDescription = "Image viewer",
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
+                        .padding(HermesSpacing.sm),
                     contentScale = ContentScale.Fit
                 )
             }

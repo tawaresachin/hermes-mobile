@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -32,11 +33,11 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
+            .padding(vertical = HermesSpacing.xxs)
             // Args alone (a successful write/patch with no textual result) are
             // still worth expanding.
             .clickable(enabled = hasResult || hasArgs) { expanded = !expanded },
-        shape = RoundedCornerShape(10.dp),
+        shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(
             containerColor = when (toolCall.status) {
                 ToolCallStatus.RUNNING -> WarningAmber.copy(alpha = 0.12f)
@@ -86,7 +87,7 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp)
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(HermesSpacing.xs))
                 Text(
                     text = toolCall.name.replace("_", " "),
                     style = MaterialTheme.typography.labelMedium,
@@ -115,7 +116,7 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
 
             // Arguments: one-line preview collapsed, a few lines expanded.
             if (hasArgs) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.xs))
                 Text(
                     text = toolCall.arguments,
                     style = MaterialTheme.typography.bodySmall,
@@ -128,7 +129,7 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
 
             // Result (expandable)
             if (hasResult) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.xs))
                 Text(
                     text = if (expanded) toolCall.result!!
                     else toolCall.result!!.take(80) + if (toolCall.result!!.length > 80) "..." else "",
@@ -140,7 +141,7 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     overflow = TextOverflow.Ellipsis
                 )
                 if (toolCall.result!!.length > 80) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.xxs))
                     Text(
                         text = if (expanded) "▲ Show less" else "▼ Show more",
                         style = MaterialTheme.typography.labelSmall,

@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -41,7 +42,7 @@ fun AttachmentPreview(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Thumbnail for images, icon for files
@@ -51,14 +52,14 @@ fun AttachmentPreview(
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(MaterialTheme.shapes.small),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(HermesPrimary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {

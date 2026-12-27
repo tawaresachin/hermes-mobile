@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.preview
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
 import android.content.Intent
@@ -151,14 +152,14 @@ fun FilePreviewSheet(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HermesSpacing.sm, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "Close",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(HermesSpacing.xs))
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f))
@@ -186,18 +187,18 @@ fun FilePreviewSheet(
                     CircularProgressIndicator()
                 }
                 is PreviewState.Text -> TextBody(s.body, s.monospace)
-                is PreviewState.Markdown -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                is PreviewState.Markdown -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(HermesSpacing.lg)) {
                     MarkdownText(s.body, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
                 }
                 is PreviewState.Html -> HtmlBody(s.body)
                 is PreviewState.Table -> TableBody(s.header, s.rows, onDismiss)
                 is PreviewState.Sheets -> SheetsBody(s.sheets, onDismiss)
                 is PreviewState.PdfPages -> PdfBody(s)
-                is PreviewState.Unsupported -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                is PreviewState.Unsupported -> Box(Modifier.fillMaxSize().padding(HermesSpacing.xl), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(s.reason, style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(HermesSpacing.md))
                         TextButton(onClick = onOpenExternal) { Text("Open externally") }
                     }
                 }
@@ -208,7 +209,7 @@ fun FilePreviewSheet(
 
 @Composable
 private fun TextBody(body: String, monospace: Boolean) {
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(HermesSpacing.lg)) {
         Text(body, style = MaterialTheme.typography.bodyMedium.copy(
             fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
             fontSize = 13.sp),
@@ -246,7 +247,7 @@ private fun TableBody(header: List<String>, rows: List<List<String>>, fallbackOp
     val listState = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 12.dp, vertical = 8.dp)) {
+            .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm)) {
             header.forEach { cell ->
                 Text(cell, modifier = Modifier.weight(1f), maxLines = 2,
                     style = MaterialTheme.typography.bodySmall.copy(
@@ -257,7 +258,7 @@ private fun TableBody(header: List<String>, rows: List<List<String>>, fallbackOp
             items(rows.size) { i ->
                 val row = rows[i]
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = HermesSpacing.md, vertical = 6.dp)) {
                         header.indices.forEach { c ->
                             Text(row.getOrElse(c) { "" }, modifier = Modifier.weight(1f),
                                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -297,11 +298,11 @@ private fun PdfBody(pages: PreviewState.PdfPages) {
             contentAlignment = Alignment.Center) {
             pages.pages.getOrNull(current)?.let { bmp ->
                 Image(bitmap = bmp.asImageBitmap(), contentDescription = "Page ${current + 1}",
-                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                    modifier = Modifier.fillMaxSize().padding(HermesSpacing.sm),
                     contentScale = ContentScale.Fit)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        Row(Modifier.fillMaxWidth().padding(HermesSpacing.sm), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { if (current > 0) current-- }, enabled = current > 0) { Text("Prev") }
             Text("${current + 1} / ${pages.pageCount}", style = MaterialTheme.typography.bodySmall)

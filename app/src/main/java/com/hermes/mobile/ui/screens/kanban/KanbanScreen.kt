@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.kanban
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -198,7 +199,7 @@ fun KanbanScreen(
                         "Restart the Hermes gateway to apply the dispatcher change.",
                         style = MaterialTheme.typography.bodySmall,
                         color = WarningAmber,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = HermesSpacing.lg, vertical = 6.dp),
                     )
                 }
             }
@@ -249,7 +250,7 @@ private fun KanbanHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = HermesSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -259,11 +260,11 @@ private fun KanbanHeader(
             color = MaterialTheme.colorScheme.onBackground,
         )
         if (showBoardPicker) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(HermesSpacing.xs))
             Box {
                 TextButton(
                     onClick = { boardMenu = true },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = HermesSpacing.sm, vertical = 0.dp),
                     modifier = Modifier.heightIn(min = 36.dp),
                 ) {
                     Text(
@@ -316,18 +317,18 @@ private fun KanbanHeader(
 @Composable
 private fun KanbanMessage(title: String, body: String, action: String, onAction: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.fillMaxSize().padding(HermesSpacing.xxl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Filled.Dashboard, contentDescription = null, tint = HermesPrimary,
             modifier = Modifier.size(48.dp))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(HermesSpacing.md))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Text(body, style = MaterialTheme.typography.bodyMedium,
             color = kanbanPalette().mutedText)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(HermesSpacing.lg))
         OutlinedButton(onClick = onAction) { Text(action) }
     }
 }
@@ -335,7 +336,7 @@ private fun KanbanMessage(title: String, body: String, action: String, onAction:
 @Composable
 private fun KanbanEnableCard(state: KanbanUiState, onEnable: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.fillMaxSize().padding(HermesSpacing.xxl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -344,7 +345,7 @@ private fun KanbanEnableCard(state: KanbanUiState, onEnable: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         Text("Turn on Kanban mode", style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(HermesSpacing.sm))
         Text(
             "Kanban mode gives the agent a task board and starts the gateway " +
                 "dispatcher, so ready tasks run in parallel workers. You can " +
@@ -361,7 +362,7 @@ private fun KanbanEnableCard(state: KanbanUiState, onEnable: () -> Unit) {
         ) {
             if (state.modeLoading) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
             }
             Text(if (state.modeUpdating) "Enabling…" else "Enable Kanban mode")
         }
@@ -427,9 +428,9 @@ private fun KanbanBoardView(
         // bottom inset is just breathing room — not 88dp of dead space.
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(HermesSpacing.md),
             contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp,
+                start = 20.dp, end = 20.dp, top = HermesSpacing.sm, bottom = HermesSpacing.lg,
             ),
         ) {
             items(board.columns, key = { it.key }) { column ->
@@ -452,30 +453,30 @@ private fun KanbanStageCard(
     var expandedTaskIds by remember { mutableStateOf(setOf<String>()) }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = pal.stageBg,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         // Padding matches Settings cards: horizontal=16.dp, vertical=12.dp
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.md)) {
             // ── Stage title (full name, never trimmed) ──
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(10.dp).clip(CircleShape).background(stageColor)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 Text(
                     column.label,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 Surface(
                     color = stageColor.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = MaterialTheme.shapes.small,
                 ) {
                     Text(
                         column.tasks.size.toString(),
@@ -483,21 +484,21 @@ private fun KanbanStageCard(
                         fontWeight = FontWeight.Bold,
                         // Dark on light tint: readable at 11sp for every stage.
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = HermesSpacing.xxs),
                     )
                 }
                 if (needsAttention > 0) {
                     Spacer(Modifier.width(6.dp))
                     Surface(
                         color = WarningAmber.copy(alpha = 0.18f),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             if (needsAttention == 1) "1 needs you" else "$needsAttention need you",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = WarningAmber,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = HermesSpacing.xxs),
                         )
                     }
                 }
@@ -512,7 +513,7 @@ private fun KanbanStageCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(HermesSpacing.xs))
                         Text("Collapse all")
                     }
                 }
@@ -540,7 +541,7 @@ private fun KanbanStageCard(
                         onClick = { onTaskClick(task.id) },
                         onSubtaskClick = onTaskClick,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(HermesSpacing.sm))
                 }
             }
         }
@@ -563,14 +564,14 @@ private fun KanbanTaskCardView(
                 indication = null,
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
             ) { onToggleExpand() },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = pal.taskBg),
         border = androidx.compose.foundation.BorderStroke(
             1.dp, pal.border.copy(alpha = 0.6f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         // Padding matches Settings cards: horizontal=16.dp, vertical=12.dp
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     task.title,
@@ -584,14 +585,14 @@ private fun KanbanTaskCardView(
                     Spacer(Modifier.width(6.dp))
                     Surface(
                         color = ErrorRed.copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(6.dp),
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             "Needs you",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = ErrorRed,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = HermesSpacing.xxs),
                         )
                     }
                 }
@@ -604,7 +605,7 @@ private fun KanbanTaskCardView(
                 )
             }
             if (expanded) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 if (task.bodyPreview.isNotBlank()) {
                     Text(
                         task.bodyPreview,
@@ -613,7 +614,7 @@ private fun KanbanTaskCardView(
                         maxLines = 6,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(HermesSpacing.sm))
                 }
                 if (task.commentCount > 0) {
                     Text(
@@ -636,7 +637,7 @@ private fun KanbanTaskCardView(
                         // Open the sub-task's own detail so it can be acted on
                         // (comment/unblock/delete) independently of the parent.
                         KanbanSubtaskView(subtask, onClick = { onSubtaskClick(subtask.id) })
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(HermesSpacing.xs))
                     }
                     Spacer(Modifier.height(6.dp))
                 }
@@ -657,7 +658,7 @@ private fun KanbanTaskCardView(
                         color = kanbanPalette().mutedText,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 TextButton(onClick = onClick) { Text("Open details") }
             }
         }
@@ -670,8 +671,8 @@ private fun KanbanSubtaskView(subtask: KanbanSubtask, onClick: () -> Unit) {
     val pal = kanbanPalette()
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = HermesSpacing.md),
+        shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = pal.childBg),
         border = androidx.compose.foundation.BorderStroke(
             1.dp, pal.border.copy(alpha = 0.5f)),
@@ -679,10 +680,10 @@ private fun KanbanSubtaskView(subtask: KanbanSubtask, onClick: () -> Unit) {
     ) {
         // Padding consistent with Settings nested content
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(color = stageColor.copy(alpha = 0.18f), shape = RoundedCornerShape(4.dp)) {
+            Surface(color = stageColor.copy(alpha = 0.18f), shape = MaterialTheme.shapes.extraSmall) {
                 Text(
                     kanbanStatusLabel(subtask.status),
                     style = MaterialTheme.typography.labelSmall,
@@ -691,7 +692,7 @@ private fun KanbanSubtaskView(subtask: KanbanSubtask, onClick: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(HermesSpacing.sm))
             Text(
                 subtask.title,
                 style = MaterialTheme.typography.bodySmall,
@@ -735,7 +736,7 @@ private fun CreateTaskDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
@@ -744,7 +745,7 @@ private fun CreateTaskDialog(
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 Box {
                     OutlinedButton(onClick = { assigneeMenu = true }) {
                         Text("Assignee: ${assignee.ifBlank { "default" }}")
@@ -760,7 +761,7 @@ private fun CreateTaskDialog(
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = triage, onCheckedChange = { triage = it })
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(HermesSpacing.sm))
                     Column {
                         Text("Plan first (triage)", style = MaterialTheme.typography.bodyMedium)
                         Text(
@@ -783,7 +784,7 @@ private fun CreateTaskDialog(
             ) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(HermesSpacing.sm))
                 }
                 Text("Create")
             }
@@ -808,7 +809,7 @@ private fun TaskDetailSheet(
     val task = detail.task
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = HermesSpacing.xl)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -826,7 +827,7 @@ private fun TaskDetailSheet(
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     color = ErrorRed.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -839,7 +840,7 @@ private fun TaskDetailSheet(
             }
             Spacer(Modifier.height(14.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
                 when (task.status) {
@@ -876,17 +877,17 @@ private fun TaskDetailSheet(
                     ) {
                         Icon(Icons.Filled.Delete, contentDescription = null,
                             modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(HermesSpacing.xs))
                         Text("Delete")
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(HermesSpacing.lg))
             if (detail.body.isNotBlank()) {
                 Text("Description", style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold)
                 Text(detail.body, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(HermesSpacing.md))
             }
             val summary = detail.task.latestSummary.ifBlank {
                 detail.runs.lastOrNull { it.summary.isNotBlank() }?.summary.orEmpty()
@@ -896,7 +897,7 @@ private fun TaskDetailSheet(
                     fontWeight = FontWeight.Bold)
                 Text(summary, style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(HermesSpacing.md))
             }
             if (detail.runs.isNotEmpty()) {
                 Text("Runs", style = MaterialTheme.typography.labelMedium,
@@ -908,7 +909,7 @@ private fun TaskDetailSheet(
                         color = kanbanPalette().mutedText,
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(HermesSpacing.md))
             }
             Text("Comments", style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold)
@@ -920,7 +921,7 @@ private fun TaskDetailSheet(
                     Text(
                         "${c.author}: ${c.body}",
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 2.dp),
+                        modifier = Modifier.padding(vertical = HermesSpacing.xxs),
                     )
                 }
             }
@@ -962,7 +963,7 @@ private fun TaskDetailSheet(
                         confirmDelete = false
                         onAction("delete", null)
                     },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = HermesSpacing.sm),
                 ) { Text("Delete", color = ErrorRed) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
@@ -979,7 +980,7 @@ private fun ActionButton(
 ) {
     OutlinedButton(onClick = onClick, enabled = !busy) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(HermesSpacing.xs))
         Text(label)
     }
 }

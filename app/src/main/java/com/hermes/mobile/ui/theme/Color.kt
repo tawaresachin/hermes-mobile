@@ -13,20 +13,27 @@ val TelegramBlueLight   = Color(0xFF33A0D6)
 val TelegramBlueDark    = Color(0xFF2AABEE)
 
 // ── Dark theme (Telegram navy) ──
-val DarkBg            = Color(0xFF17212B)
-val DarkSurface       = Color(0xFF242F3D)   // cards
-val DarkSurface2      = Color(0xFF1E2B39)   // elevated / variant
-val DarkBorder        = Color(0xFF37474F)
-val DarkFg            = Color(0xFFFFFFFF)   // primary text
-val DarkFgMuted       = Color(0xFF6D7885)   // secondary
+val DarkBg = Color(0xFF171512)
+val DarkSurface = Color(0xFF23201C) // cards
+val DarkSurface2 = Color(0xFF2E2A25) // elevated / variant
+val DarkBorder = Color(0xFF3D3831)
+val DarkFg = Color(0xFFF5F1EA) // primary text
+val DarkFgMuted = Color(0xFFA49E94) // secondary
 
 // ── Light theme (Telegram white) ──
-val LightBg            = Color(0xFFFFFFFF)
-val LightSurface       = Color(0xFFF4F4F5)
-val LightSurface2      = Color(0xFFEAEAED)  // variant
-val LightBorder        = Color(0xFFE5E5EA)
-val LightFg            = Color(0xFF000000)
-val LightFgMuted       = Color(0xFF8E8E93)
+val LightBg = Color(0xFFF6F2EC)
+val LightSurface = Color(0xFFFFFDF9)
+val LightSurface2 = Color(0xFFEFE9DF) // variant
+val LightBorder = Color(0xFFE7E1D8)
+val LightFg = Color(0xFF191817)
+val LightFgMuted = Color(0xFF6B665F)
+
+// Scheme status AA pairs + accent pairings (see token-map.md; shared semantic
+// vals below remain legacy until screens adopt scheme colours per-stage).
+val ErrorLight = Color(0xFFB3261E)
+val ErrorDark = Color(0xFFF2B8B5)
+val OnAccentWhite = Color(0xFFFFFFFF)
+val AccentContainerLight = Color(0xFFE8F3FA)
 
 // ── Semantic ──
 val TelegramRed        = Color(0xFFE53935)
