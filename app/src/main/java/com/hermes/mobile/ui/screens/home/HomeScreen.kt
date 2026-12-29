@@ -540,7 +540,7 @@ private fun serverHost(url: String): String =
 /** Outlined feature pills: the four Home entries (not tabs). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun HomeFeaturePills(
+internal fun HomeFeaturePills(
     onNavigateToVoice: () -> Unit,
     onNavigateToSessions: () -> Unit,
     onNavigateToTerminal: () -> Unit,
