@@ -13,9 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -519,6 +516,9 @@ fun SessionsScreen(
                 }
                 SessionsList(
                     sessions = displaySessions,
+                    // Content-search hits float to the top: date buckets would
+                    // repeat there, so grouping is for the plain list only.
+                    groupByDate = searchQuery.isBlank(),
                     pinnedIds = pinnedIds,
                     serverStatus = serverStatus,
                     liveTurns = liveTurns,
@@ -598,7 +598,7 @@ private fun SessionsTopBar(
                         isSearchActive = false
                         onSearchQueryChanged("")
                     }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear and close")
+                        Icon(Icons.Filled.Close, contentDescription = "Clear and close")
                     }
                 }
             },
@@ -631,25 +631,25 @@ private fun SessionsTopBar(
                 if (archivedCount > 0 || showArchived) {
                     IconButton(onClick = onToggleArchived) {
                         Icon(
-                            imageVector = Icons.Default.AllInbox,
+                            imageVector = Icons.Filled.AllInbox,
                             contentDescription = if (showArchived) "Show active sessions" else "Show archived",
-                            tint = if (showArchived) HermesPrimary
+                            tint = if (showArchived) MaterialTheme.colorScheme.primary
                                    else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (archivedCount > 0 && !showArchived) {
                             Badge(
                                 modifier = Modifier.offset(x = 6.dp, y = (-8).dp),
-                                containerColor = HermesPrimary
-                            ) { Text("$archivedCount", fontSize = 9.sp) }
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ) { Text("$archivedCount") }
                         }
                     }
                 }
                 IconButton(onClick = { isSearchActive = true }) {
-                    Icon(Icons.Default.Search, contentDescription = "Search sessions")
+                    Icon(Icons.Filled.Search, contentDescription = "Search sessions")
                 }
                 // New chat — was hidden in the empty state only.
                 IconButton(onClick = onNewChat) {
-                    Icon(Icons.Default.Add, contentDescription = "New chat")
+                    Icon(Icons.Filled.Add, contentDescription = "New chat")
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -663,11 +663,12 @@ private fun SessionsTopBar(
 //  Sessions list  —  LazyColumn with swipe-to-delete
 // ═══════════════════════════════════════════════════════════════
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SessionsList(
     sessions: List<Session>,
     pinnedIds: Set<String>,
+    groupByDate: Boolean = true,
     serverStatus: Map<String, Pair<String, String>>,
     liveTurns: Map<String, com.hermes.mobile.data.runs.RunController.LiveTurn> = emptyMap(),
     onSessionSelected: (String) -> Unit,
@@ -679,16 +680,44 @@ private fun SessionsList(
 ) {
     val listState = rememberLazyListState()
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // Date grouping: pinned float under one header; the rest bucket by
+    // calendar day (Today / Yesterday / This week / Older). Input is
+    // updatedAt DESC, so buckets stay contiguous.
+    val rows: List<Any> = remember(sessions, pinnedIds, groupByDate) {
+        if (!groupByDate) sessions
+        else {
+            val out = mutableListOf<Any>()
+            val pinned = sessions.filter { it.id in pinnedIds }
+            if (pinned.isNotEmpty()) { out += "Pinned"; out.addAll(pinned) }
+            val rest = sessions.filterNot { it.id in pinnedIds }
+            var lastBucket: String? = null
+            for (s in rest) {
+                val b = sessionBucketLabel(s.updatedAt)
+                if (b != lastBucket) { out += b; lastBucket = b }
+                out += s
+            }
+            out
+        }
+    }
 
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = HermesSpacing.xs),
         modifier = Modifier.fillMaxSize()
     ) {
-        itemsIndexed(
-            items = sessions,
-            key = { _, it -> it.id }
-        ) { index, session ->
+        rows.forEachIndexed { index, row ->
+            if (row is String) {
+                stickyHeader(key = "hdr-$row-$index") {
+                    Text(
+                        text = row,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(start = HermesSpacing.lg, top = HermesSpacing.md, bottom = HermesSpacing.xs)
+                    )
+                }
+            } else {
+                val session = row as Session
+                item(key = session.id) {
             val dismissState = rememberSwipeToDismissBoxState(
                 // Material3 defaults to committing at 55% of row width —
                 // more than half the screen, so ordinary swipes snapped back
@@ -735,7 +764,7 @@ private fun SessionsList(
                         needsInput = liveTurns[session.id]?.pendingApproval != null
                     )
                     // Telegram-style thin divider between rows
-                    if (index < sessions.lastIndex) {
+                    if (rows.getOrNull(index + 1) is Session) {
                         HorizontalDivider(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
@@ -744,6 +773,8 @@ private fun SessionsList(
                     }
                 }
             }
+        }
+        }
         }
 
         // Bottom spacer so the last card isn't flush with the nav bar
@@ -761,8 +792,8 @@ private fun SessionsList(
 @Composable
 private fun SwipeRowBackground(state: SwipeToDismissBoxState, isArchived: Boolean) {
     val toDelete = state.targetValue == SwipeToDismissBoxValue.EndToStart
-    val tint = if (toDelete) ErrorRed.copy(alpha = 0.7f)
-               else HermesPrimary.copy(alpha = 0.7f)
+    val tint = if (toDelete) MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
+               else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
     val archiveLabel = if (isArchived) "Unarchive" else "Archive"
     Box(
         modifier = Modifier
@@ -782,7 +813,7 @@ private fun SwipeRowBackground(state: SwipeToDismissBoxState, isArchived: Boolea
             horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
         ) {
             Icon(
-                imageVector = if (toDelete) Icons.Default.Delete else Icons.Default.AllInbox,
+                imageVector = if (toDelete) Icons.Filled.Delete else Icons.Filled.AllInbox,
                 contentDescription = null,
                 tint = Color.White
             )
@@ -815,18 +846,18 @@ private fun StatusBadge(status: String?, source: String?, needsInput: Boolean = 
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(StatusWorking)
+                    .background(MaterialTheme.colorScheme.primary)
             )
             "done" -> Icon(
                 imageVector = Icons.Filled.CheckCircleOutline,
                 contentDescription = "done",
-                tint = StatusDone,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(14.dp)
             )
             "error" -> Icon(
                 imageVector = Icons.Filled.ErrorOutline,
                 contentDescription = "error",
-                tint = StatusError,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(14.dp)
             )
             else -> {}
@@ -836,13 +867,13 @@ private fun StatusBadge(status: String?, source: String?, needsInput: Boolean = 
             Box(
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.small)
-                    .background(WarningAmber.copy(alpha = 0.15f))
+                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f))
                     .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = "needs input",
                     style = MaterialTheme.typography.labelSmall,
-                    color = WarningAmber
+                    color = MaterialTheme.colorScheme.tertiary
                 )
             }
         }
@@ -927,7 +958,7 @@ private fun SessionCard(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(HermesPrimary),
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -964,7 +995,7 @@ private fun SessionCard(
                         Text(
                             text = "Draft: $draftText",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = ErrorRed,
+                            color = MaterialTheme.colorScheme.error,
                             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -982,7 +1013,7 @@ private fun SessionCard(
                             horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = Icons.Filled.Schedule,
                                 contentDescription = null,
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -1000,7 +1031,7 @@ private fun SessionCard(
                             horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Forum,
+                                imageVector = Icons.Filled.Forum,
                                 contentDescription = null,
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -1025,9 +1056,9 @@ private fun SessionCard(
                     ) {
                         Icon(
                             imageVector = if (isPinned) Icons.Filled.PushPin
-                            else Icons.Outlined.PushPin,
+                            else Icons.Filled.PushPin,
                             contentDescription = if (isPinned) "Unpin" else "Pin",
-                            tint = if (isPinned) HermesPrimary
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary
                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1058,7 +1089,7 @@ private fun SessionsEmptyState(
         if (hasSearchFilter) {
             // ── No results for current search ──
             Icon(
-                imageVector = Icons.Outlined.SearchOff,
+                imageVector = Icons.Filled.SearchOff,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -1090,7 +1121,7 @@ private fun SessionsEmptyState(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.History,
+                    imageVector = Icons.Filled.History,
                     contentDescription = null,
                     modifier = Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
@@ -1121,12 +1152,12 @@ private fun SessionsEmptyState(
                 onClick = onNewChat,
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = HermesPrimary.copy(alpha = 0.15f),
-                    contentColor = HermesPrimary
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Filled.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -1155,6 +1186,18 @@ private fun SessionsEmptyState(
 // SimpleDateFormat is not) and cheap to construct per call anyway.
 private val tsWeekdayFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE")
 private val tsDateFmt = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")
+
+private fun sessionBucketLabel(millis: Long): String {
+    if (millis <= 0L) return "Older"
+    val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    val days = java.time.temporal.ChronoUnit.DAYS.between(date, java.time.LocalDate.now())
+    return when {
+        days <= 0L -> "Today"
+        days == 1L -> "Yesterday"
+        days <= 6L -> "This week"
+        else -> "Older"
+    }
+}
 
 private fun formatTimestamp(millis: Long): String {
     if (millis <= 0L) return "Unknown"

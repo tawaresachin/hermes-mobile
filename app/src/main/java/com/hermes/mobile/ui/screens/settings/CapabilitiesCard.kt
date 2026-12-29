@@ -61,7 +61,7 @@ fun CapabilitiesCardContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Extension, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
@@ -71,12 +71,12 @@ fun CapabilitiesCardContent(
                 Text(if (expanded) "Plugins, MCP servers, projects, and skills on the server"
                      else "Tap to load from the server",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (capabilities.loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else if (expanded) {
-                IconButton(onClick = onLoad, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onLoad) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Reload",
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -87,21 +87,21 @@ fun CapabilitiesCardContent(
         if (expanded) {
             // ── Plugins ──
             CapabilitySection(
-                title = "Plugins", icon = Icons.Filled.Extension, iconColor = HermesPrimary,
+                title = "Plugins", icon = Icons.Filled.Extension, iconColor = MaterialTheme.colorScheme.primary,
                 state = capabilities.plugins, emptyMessage = "No plugins installed",
             )
             SectionDivider()
 
             // ── MCP Servers ──
             CapabilitySection(
-                title = "MCP Servers", icon = Icons.Filled.Dns, iconColor = SuccessGreen,
+                title = "MCP Servers", icon = Icons.Filled.Dns, iconColor = MaterialTheme.colorScheme.secondary,
                 state = capabilities.mcpServers, emptyMessage = "No MCP servers configured",
             )
             SectionDivider()
 
             // ── Projects ──
             CapabilitySection(
-                title = "Projects", icon = Icons.Filled.Folder, iconColor = WarningAmber,
+                title = "Projects", icon = Icons.Filled.Folder, iconColor = MaterialTheme.colorScheme.tertiary,
                 state = capabilities.projects, emptyMessage = "No projects configured",
             )
             SectionDivider()
@@ -188,14 +188,14 @@ private fun CapabilitySection(
                             }
                             item.enabled?.let { enabled ->
                                 Surface(
-                                    color = if (enabled) SuccessGreen.copy(alpha = 0.15f)
+                                    color = if (enabled) MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
                                             else MaterialTheme.colorScheme.surfaceVariant,
                                     shape = MaterialTheme.shapes.small
                                 ) {
                                     Text(if (enabled) "ENABLED" else "DISABLED",
                                         modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (enabled) SuccessGreen
+                                        color = if (enabled) MaterialTheme.colorScheme.secondary
                                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
@@ -244,10 +244,10 @@ private fun CapabilitySkillsSection(
                                         fontWeight = FontWeight.Medium)
                                     if (skill.essential) {
                                         Spacer(Modifier.width(6.dp))
-                                        Surface(color = WarningAmber.copy(alpha = 0.15f),
+                                        Surface(color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
                                             shape = MaterialTheme.shapes.small) {
                                             Text("ESSENTIAL", modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                                                style = MaterialTheme.typography.labelSmall, color = WarningAmber)
+                                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                                         }
                                     }
                                 }
@@ -266,8 +266,8 @@ private fun CapabilitySkillsSection(
                                 },
                                 enabled = !loading && (!skill.essential || skill.enabled != false),
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = HermesPrimary,
-                                    checkedTrackColor = HermesPrimary.copy(alpha = 0.5f),
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant
                                 )

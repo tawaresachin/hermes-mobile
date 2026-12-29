@@ -751,13 +751,13 @@ class WakeWordService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.hermes_logo_circle)
+            .setSmallIcon(R.drawable.hermes_notif_icon)
             .setContentTitle("Listening for \"Hey Hermes\"")
             .setContentText(status)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPi)
-            .addAction(R.drawable.hermes_logo_circle, "Stop", stopPi)
+            .addAction(R.drawable.hermes_notif_icon, "Stop", stopPi)
             .build()
     }
 
@@ -925,7 +925,7 @@ class WakeWordService : Service() {
                 context, 2, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val alert = NotificationCompat.Builder(context, WAKE_ALERT_CHANNEL_ID)
-                .setSmallIcon(R.drawable.hermes_logo_circle)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setContentTitle("Hey Hermes — listening")
                 .setContentText("Tap to speak your command")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -48,7 +48,7 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Tune, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
@@ -58,7 +58,7 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 Text(if (expanded) "On the server — shared with desktop"
                      else "Tap to load from the server",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (uiState.providersLoading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -99,11 +99,11 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (isDefault) {
-                            Surface(color = HermesPrimary.copy(alpha = 0.15f),
+                            Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                 shape = MaterialTheme.shapes.small) {
                                 Text("DEFAULT", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = HermesPrimary)
+                                    color = MaterialTheme.colorScheme.primary)
                             }
                         } else {
                             IconButton(onClick = { confirmDefault = ep },

@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,13 +59,13 @@ fun AttachmentPreview(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(HermesPrimary.copy(alpha = 0.1f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.InsertDriveFile,
                         contentDescription = null,
-                        tint = HermesPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -95,7 +94,7 @@ fun AttachmentPreview(
                         .size(32.dp)
                         .semantics { contentDescription = "Mark up image" }
                 ) {
-                    Text("✏️", fontSize = 16.sp)
+                    Text("✏️", fontSize = MaterialTheme.typography.titleMedium.fontSize)
                 }
             }
             IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {

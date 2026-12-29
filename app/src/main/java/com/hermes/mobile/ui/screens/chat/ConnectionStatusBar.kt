@@ -38,10 +38,10 @@ fun ConnectionStatusBar(connectionStatus: ConnectionStatus) {
     // "Reconnecting…" (amber, the VM polls every 5s to recover) — only a
     // hard error goes red. No alarm on recoverable blips.
     val (text, color, icon) = when (displayStatus) {
-        ConnectionStatus.CONNECTED -> Triple("Connected", SuccessGreen, Icons.Filled.CheckCircle)
-        ConnectionStatus.CONNECTING -> Triple("Connecting…", WarningAmber, Icons.Filled.Sync)
-        ConnectionStatus.DISCONNECTED -> Triple("Reconnecting…", WarningAmber, Icons.Filled.Sync)
-        ConnectionStatus.ERROR -> Triple("Connection lost — retrying", ErrorRed, Icons.Filled.Error)
+        ConnectionStatus.CONNECTED -> Triple("Connected", MaterialTheme.colorScheme.secondary, Icons.Filled.CheckCircle)
+        ConnectionStatus.CONNECTING -> Triple("Connecting…", MaterialTheme.colorScheme.tertiary, Icons.Filled.Sync)
+        ConnectionStatus.DISCONNECTED -> Triple("Reconnecting…", MaterialTheme.colorScheme.tertiary, Icons.Filled.Sync)
+        ConnectionStatus.ERROR -> Triple("Connection lost — retrying", MaterialTheme.colorScheme.error, Icons.Filled.Error)
     }
 
     AnimatedVisibility(

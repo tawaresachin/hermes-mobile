@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.voice
+import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.Manifest
@@ -60,7 +61,6 @@ import com.hermes.mobile.ui.components.AutoPlayAudio
 import com.hermes.mobile.ui.components.ModelPickerSheet
 import com.hermes.mobile.ui.components.ModelPickerSheetWithContext
 import com.hermes.mobile.ui.screens.chat.ApprovalCard
-import com.hermes.mobile.ui.theme.HermesPrimary
 import com.hermes.mobile.wake.WakeWordService
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -183,7 +183,7 @@ fun VoiceScreen() {
                     Text(
                         text = displayName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = HermesPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -211,7 +211,7 @@ fun VoiceScreen() {
                 .padding(horizontal = HermesSpacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Forum, contentDescription = null, tint = HermesPrimary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Forum, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.sm))
             val current = sessions.firstOrNull { it.id == selectedSessionId }
             Text(
@@ -226,10 +226,10 @@ fun VoiceScreen() {
             Text(
                 text = "change",
                 style = MaterialTheme.typography.labelMedium,
-                color = HermesPrimary,
+                color = MaterialTheme.colorScheme.primary,
             )
             Spacer(modifier = Modifier.width(HermesSpacing.xxs))
-            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = HermesPrimary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
 
         // Live transcript turns
@@ -255,7 +255,7 @@ fun VoiceScreen() {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Surface(
                         shape = RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp),
-                        color = HermesPrimary.copy(alpha = 0.14f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                         modifier = Modifier.fillMaxWidth(0.85f).widthIn(max = 420.dp)
                     ) {
                         Text(
@@ -319,7 +319,7 @@ fun VoiceScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (convPhase == ConversationPhase.Paused ||
                     (convPhase == ConversationPhase.Off && convStatus != null)
-                ) MaterialTheme.colorScheme.error else HermesPrimary,
+                ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = HermesSpacing.xl)
             )
@@ -423,9 +423,9 @@ fun VoiceScreen() {
                         .padding(horizontal = HermesSpacing.md, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.AddComment, contentDescription = null, tint = HermesPrimary)
+                    Icon(Icons.Filled.AddComment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(HermesSpacing.md))
-                    Text("New conversation", style = MaterialTheme.typography.bodyLarge, color = HermesPrimary)
+                    Text("New conversation", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = HermesSpacing.xs))
                 LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
@@ -436,7 +436,7 @@ fun VoiceScreen() {
                                 .clip(MaterialTheme.shapes.medium)
                                 .background(
                                     if (s.id == selectedSessionId)
-                                        HermesPrimary.copy(alpha = 0.08f)
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                                     else Color.Transparent
                                 )
                                 .clickable {
@@ -463,7 +463,7 @@ fun VoiceScreen() {
                                 )
                             }
                             if (s.id == selectedSessionId) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = HermesPrimary)
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

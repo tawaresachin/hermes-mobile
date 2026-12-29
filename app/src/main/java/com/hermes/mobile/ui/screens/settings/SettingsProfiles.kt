@@ -102,18 +102,18 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             uiState.activeProfile?.let { active ->
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(bottom = HermesSpacing.sm),
-                    color = HermesPrimary.copy(alpha = 0.1f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                     shape = MaterialTheme.shapes.small
                 ) {
                     Column(Modifier.fillMaxWidth().padding(HermesSpacing.md)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Star, contentDescription = null,
-                                tint = HermesPrimary, modifier = Modifier.size(18.dp))
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(HermesSpacing.sm))
                             Text("Active Profile",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = HermesPrimary)
+                                color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(HermesSpacing.sm))
                             Text(active.displayName.ifBlank { active.name },
                                 style = MaterialTheme.typography.bodyMedium,
@@ -155,18 +155,18 @@ fun ProfilesCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (profile.isDefault) {
-                            Surface(color = HermesPrimary.copy(alpha = 0.15f),
+                            Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                 shape = MaterialTheme.shapes.small) {
                                 Text("DEFAULT", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = HermesPrimary)
+                                    color = MaterialTheme.colorScheme.primary)
                             }
                         } else if (isActive) {
-                            Surface(color = SuccessGreen.copy(alpha = 0.15f),
+                            Surface(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f),
                                 shape = MaterialTheme.shapes.small) {
                                 Text("ACTIVE", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = SuccessGreen)
+                                    color = MaterialTheme.colorScheme.secondary)
                             }
                         } else {
                             IconButton(onClick = { confirmSetActive = profile },

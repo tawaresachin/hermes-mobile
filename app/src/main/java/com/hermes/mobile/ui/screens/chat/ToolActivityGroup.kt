@@ -48,9 +48,9 @@ fun ToolActivityGroup(jsonLines: String) {
     val shown = if (expanded) lines else lines.take(2)
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = HermesPrimary.copy(alpha = 0.07f),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
         border = androidx.compose.foundation.BorderStroke(
-            1.dp, HermesPrimary.copy(alpha = 0.16f)),
+            1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = HermesSpacing.xxs)
@@ -63,7 +63,7 @@ fun ToolActivityGroup(jsonLines: String) {
                     text = "Agent work · ${lines.size} steps",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = HermesPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = HermesSpacing.xxs)
                 )
             }
@@ -76,9 +76,9 @@ fun ToolActivityGroup(jsonLines: String) {
                         text = if (line.status == "failed") "✕" else if (line.status == "running") "◌" else "✓",
                         style = MaterialTheme.typography.labelSmall,
                         color = when (line.status) {
-                            "failed" -> ErrorRed
-                            "running" -> WarningAmber
-                            else -> SuccessGreen
+                            "failed" -> MaterialTheme.colorScheme.error
+                            "running" -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.secondary
                         }
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -86,7 +86,7 @@ fun ToolActivityGroup(jsonLines: String) {
                         text = line.head,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
-                        color = HermesPrimary.copy(alpha = 0.95f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.95f),
                         maxLines = 1
                     )
                     if (line.label.isNotBlank()) {
@@ -95,7 +95,7 @@ fun ToolActivityGroup(jsonLines: String) {
                             text = line.label,
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
-                            color = HermesPrimary.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
@@ -104,7 +104,7 @@ fun ToolActivityGroup(jsonLines: String) {
                     if (line.duration.isNotBlank()) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(line.duration, style = MaterialTheme.typography.labelSmall,
-                            color = HermesPrimary.copy(alpha = 0.6f), maxLines = 1)
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), maxLines = 1)
                     }
                 }
             }
@@ -112,7 +112,7 @@ fun ToolActivityGroup(jsonLines: String) {
                 Text(
                     text = if (!expanded) "show all ${lines.size} steps" else "collapse",
                     style = MaterialTheme.typography.labelSmall,
-                    color = HermesPrimary.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                     modifier = Modifier.padding(top = HermesSpacing.xxs)
                 )
             }

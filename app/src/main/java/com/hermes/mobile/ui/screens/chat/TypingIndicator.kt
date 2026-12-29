@@ -60,7 +60,7 @@ fun TypingIndicator() {
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(HermesSecondary.copy(alpha = alpha))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha))
                     )
                 }
             }

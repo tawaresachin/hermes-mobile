@@ -59,6 +59,8 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     paddingValues: PaddingValues,
     onNavigateToKanban: () -> Unit = {},
+onNavigateToVoice: () -> Unit = {},
+onNavigateToTerminal: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -207,7 +209,6 @@ fun SettingsScreen(
     // E2E setup help dialog
     var showSetupHelp by remember { mutableStateOf(false) }
 
-    CompositionLocalProvider(LocalDarkTheme provides uiState.isDarkTheme) {
         Box(modifier = Modifier.fillMaxSize()) {
         HermesWatermark()
         Column(
@@ -232,7 +233,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                         contentDescription = "Setup help",
-                        tint = HermesPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -259,7 +260,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Default.Warning, null,
+                            Icons.Filled.Warning, null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(20.dp)
                         )
@@ -295,7 +296,7 @@ fun SettingsScreen(
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.Warning, null,
+                                Icons.Filled.Warning, null,
                                 tint = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -338,7 +339,7 @@ fun SettingsScreen(
                 uiState.connectionWarning?.let { warning ->
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
-                        colors = CardDefaults.cardColors(containerColor = WarningAmber.copy(alpha = 0.15f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f)),
                         shape = MaterialTheme.shapes.small
                     ) {
                         Row(
@@ -346,8 +347,8 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.Warning, null,
-                                tint = WarningAmber,
+                                Icons.Filled.Warning, null,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(HermesSpacing.sm))
@@ -372,7 +373,7 @@ fun SettingsScreen(
                         enabled = uiState.connectionStatus != ConnectionStatus.CONNECTING,
                         modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(containerColor = HermesPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -399,7 +400,7 @@ fun SettingsScreen(
                 uiState.authError?.let { err ->
                     Text(
                         text = err,
-                        color = ErrorRed.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = HermesSpacing.sm)
                     )
@@ -414,9 +415,9 @@ fun SettingsScreen(
                     // Paired ≠ reachable: keep this card in step with the
                     // live header instead of claiming a connection (ME-1).
                     val (accountColor, accountText) = when (uiState.connectionStatus) {
-                        ConnectionStatus.CONNECTED -> SuccessGreen to "Connected via API Key"
-                        ConnectionStatus.CONNECTING -> WarningAmber to "Checking server…"
-                        ConnectionStatus.ERROR -> ErrorRed to "Paired — connection failed"
+                        ConnectionStatus.CONNECTED -> MaterialTheme.colorScheme.secondary to "Connected via API Key"
+                        ConnectionStatus.CONNECTING -> MaterialTheme.colorScheme.tertiary to "Checking server…"
+                        ConnectionStatus.ERROR -> MaterialTheme.colorScheme.error to "Paired — connection failed"
                         ConnectionStatus.DISCONNECTED ->
                             MaterialTheme.colorScheme.onSurfaceVariant to "Paired — not connected"
                     }
@@ -516,7 +517,7 @@ fun SettingsScreen(
                         onClick = { viewModel.testConnection() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(containerColor = HermesPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Text("Connect")
                     }
@@ -544,7 +545,7 @@ fun SettingsScreen(
                         {
                             Text("Auto (device)",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = HermesPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.small)
                                     .clickable { viewModel.resetChatFont() }
@@ -582,20 +583,65 @@ fun SettingsScreen(
                     checked = uiState.keepAwake,
                     onCheckedChange = { viewModel.toggleKeepAwake() }
                 )
-                SettingsToggle(
-                    icon = Icons.Filled.DarkMode,
-                    title = "Dark Theme",
-                    subtitle = if (uiState.isDarkTheme) "Dark mode active" else "Light mode active",
-                    checked = uiState.isDarkTheme,
-                    onCheckedChange = { viewModel.toggleTheme() }
-                )
+                Row(
+modifier = Modifier.fillMaxWidth().padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
+verticalAlignment = Alignment.CenterVertically
+) {
+Box(
+modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer),
+contentAlignment = Alignment.Center
+) {
+Icon(Icons.Filled.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+}
+Spacer(modifier = Modifier.width(HermesSpacing.md))
+Column(modifier = Modifier.weight(1f)) {
+Text("Appearance", style = MaterialTheme.typography.titleSmall)
+Text(
+when (uiState.themeMode) { "dark" -> "Dark theme"; "light" -> "Light theme"; else -> "Follows system setting" },
+style = MaterialTheme.typography.bodySmall,
+color = MaterialTheme.colorScheme.onSurfaceVariant
+)
+}
+}
+Row(
+modifier = Modifier.fillMaxWidth().padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
+horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
+) {
+listOf("light" to "Light", "dark" to "Dark", "system" to "System").forEach { (mode, label) ->
+val selected = uiState.themeMode == mode
+Surface(
+onClick = { viewModel.setThemeMode(mode) },
+shape = MaterialTheme.shapes.extraLarge,
+color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+modifier = Modifier.weight(1f)
+) {
+Box(modifier = Modifier.padding(vertical = HermesSpacing.sm), contentAlignment = Alignment.Center) {
+Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+}
+}
+}
+}
             }
 
             Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             Spacer(modifier = Modifier.height(HermesSpacing.md))
 
-            // ─── 6b. KANBAN MODE (agent-side board + dispatcher) ───
+            // ─── Tools (destinations formerly on Home) ───
+SettingsSection("Tools") {
+TextButton(onClick = onNavigateToVoice) {
+Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+Spacer(modifier = Modifier.width(HermesSpacing.sm))
+Text("Voice mode")
+}
+TextButton(onClick = onNavigateToTerminal) {
+Icon(Icons.Filled.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
+Spacer(modifier = Modifier.width(HermesSpacing.sm))
+Text("Terminal")
+}
+}
+
+// ─── 6b. KANBAN MODE (agent-side board + dispatcher) ───
             SettingsSection("Kanban") {
                 SettingsToggle(
                     icon = Icons.Filled.Dashboard,
@@ -725,7 +771,7 @@ fun SettingsScreen(
                         Text(
                             uiState.sessionsCount.toString(),
                             style = MaterialTheme.typography.headlineSmall,
-                            color = HermesPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text("Sessions", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -733,7 +779,7 @@ fun SettingsScreen(
                         Text(
                             uiState.messagesCount.toString(),
                             style = MaterialTheme.typography.headlineSmall,
-                            color = HermesPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text("Messages", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -741,7 +787,7 @@ fun SettingsScreen(
                         Text(
                             formatTokens(uiState.tokensUsed),
                             style = MaterialTheme.typography.headlineSmall,
-                            color = HermesPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text("Tokens", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -860,9 +906,9 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = HermesPrimary)
+                            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(diagUploadResult ?: "Share Logs", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = HermesPrimary)
+                            Text(diagUploadResult ?: "Share Logs", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                     TextButton(
@@ -872,9 +918,9 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp), tint = HermesPrimary)
+                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Website", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = HermesPrimary)
+                            Text("Website", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -990,7 +1036,7 @@ fun SettingsScreen(
                             .padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = HermesPrimary)
+                        Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(HermesSpacing.lg))
                         Column {
                             Text("Scan with Camera", style = MaterialTheme.typography.bodyLarge)
@@ -1015,7 +1061,7 @@ fun SettingsScreen(
                             .padding(horizontal = HermesSpacing.xl, vertical = HermesSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.Upload, contentDescription = null, tint = HermesPrimary)
+                        Icon(Icons.Filled.Upload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(HermesSpacing.lg))
                         Column {
                             Text("Choose from Gallery", style = MaterialTheme.typography.bodyLarge)
@@ -1044,7 +1090,6 @@ fun SettingsScreen(
         }
         }
         }
-    }
 }
 
 // ─── Reusable Components ───
@@ -1058,9 +1103,9 @@ private fun ConnectionStatusHeader(
     onRefresh: () -> Unit
 ) {
     val (statusColor, statusText) = when (status) {
-        ConnectionStatus.CONNECTED -> SuccessGreen to "Connected"
-        ConnectionStatus.CONNECTING -> WarningAmber to "Testing..."
-        ConnectionStatus.ERROR -> ErrorRed to "Connection Failed"
+        ConnectionStatus.CONNECTED -> MaterialTheme.colorScheme.secondary to "Connected"
+        ConnectionStatus.CONNECTING -> MaterialTheme.colorScheme.tertiary to "Testing..."
+        ConnectionStatus.ERROR -> MaterialTheme.colorScheme.error to "Connection Failed"
         ConnectionStatus.DISCONNECTED -> MaterialTheme.colorScheme.onSurfaceVariant to "Not Connected"
     }
 
@@ -1120,7 +1165,7 @@ private fun ConnectionStatusHeader(
             Text(
                 errorDetail,
                 style = MaterialTheme.typography.bodySmall,
-                color = ErrorRed.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
             )
         }
     }
@@ -1173,14 +1218,14 @@ private fun WakeDiagnosticsPanel(
                 Text(
                     text = "Test mic",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = HermesPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable(onClick = onTestMic)
                         .semantics { contentDescription = "Test wake microphone" },
                 )
                 Text(
                     text = "Simulate wake",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = HermesPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable(onClick = onSimulateWake)
                         .semantics { contentDescription = "Simulate Hey Hermes wake" },
                 )

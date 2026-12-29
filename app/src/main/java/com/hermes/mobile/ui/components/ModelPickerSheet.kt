@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.components
+import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
@@ -28,8 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.hermes.mobile.data.local.FavoriteKeys
 import com.hermes.mobile.data.local.ModelFavoritesStore
 import com.hermes.mobile.data.model.ModelInfo
-import com.hermes.mobile.ui.theme.HermesPrimary
-import com.hermes.mobile.ui.theme.SuccessGreen
 
 private const val PICKER_PREFS = "hermes_model_picker"
 private const val KEY_ALL_MODELS = "all_models"
@@ -174,8 +173,8 @@ fun ModelPickerSheetWithContext(
                         .padding(start = HermesSpacing.xs)
                         .semantics { contentDescription = "All Models mode" },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = HermesPrimary,
-                        checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
+                        checkedThumbColor = MaterialTheme.colorScheme.primary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     )
                 )
                 Spacer(modifier = Modifier.width(HermesSpacing.sm))
@@ -199,7 +198,7 @@ fun ModelPickerSheetWithContext(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    focusedBorderColor = HermesPrimary.copy(alpha = 0.5f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                     unfocusedBorderColor = Color.Transparent,
                 )
             )
@@ -232,7 +231,7 @@ fun ModelPickerSheetWithContext(
                                 Icon(
                                     Icons.Filled.Star,
                                     contentDescription = null,
-                                    tint = HermesPrimary,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(HermesSpacing.sm))
@@ -240,7 +239,7 @@ fun ModelPickerSheetWithContext(
                                     text = "Favorites",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = HermesPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 // Read as "Favorites · N starred": the anchor
@@ -286,7 +285,7 @@ fun ModelPickerSheetWithContext(
                                                 text = provider.uppercase(),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = HermesPrimary
+                                                color = MaterialTheme.colorScheme.primary
                                             )
                                             Spacer(Modifier.width(HermesSpacing.sm))
                                             Text(
@@ -334,7 +333,7 @@ private fun ModelPickerItem(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
         color = if (isCurrent)
-            HermesPrimary.copy(alpha = 0.1f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
         else Color.Transparent
     ) {
         Row(
@@ -354,7 +353,7 @@ private fun ModelPickerItem(
                 Icon(
                     Icons.Filled.LockOpen,
                     contentDescription = "Free",
-                    tint = SuccessGreen,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(18.dp)
                 )
             } else {
@@ -385,7 +384,7 @@ private fun ModelPickerItem(
                 Icon(
                     if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                     contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
-                    tint = HermesPrimary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -395,7 +394,7 @@ private fun ModelPickerItem(
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = "Current",
-                    tint = HermesPrimary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
                 )
             }

@@ -168,6 +168,11 @@ class HermesRepository @Inject constructor(
         messageDao.updateMessageStatus(msgId, MessageStatus.FAILED)
     }
 
+    /** Tick a message back to SENDING (in-place retry of a FAILED row). */
+    suspend fun markMessageSending(msgId: Long) {
+        messageDao.updateMessageStatus(msgId, MessageStatus.SENDING)
+    }
+
     /** Telegram-style reaction (👍) — stored locally per message. */
     suspend fun setReaction(messageId: Long, reaction: String?) {
         messageDao.updateReaction(messageId, reaction)
@@ -313,7 +318,7 @@ class HermesRepository @Inject constructor(
                     id = localId,
                     title = newTitle,
                     createdAt = minOf(existing?.createdAt ?: createdAt, createdAt),
-                    updatedAt = updatedAt,
+                    updatedAt = maxOf(existing?.updatedAt ?: 0L, updatedAt),
                     messageCount = maxOf(s.messageCount, 0),
                     // Server-backed sessions: the archive flag round-trips
                     // through PATCH, so server truth wins (un-archive works).
@@ -932,6 +937,11 @@ class HermesRepository @Inject constructor(
     fun isDarkTheme(): Boolean = apiService.isDarkTheme()
 
     fun hasDarkThemePreference(): Boolean = apiService.hasDarkThemePreference()
+
+/** Drop the explicit override so the system setting decides ("System" mode). */
+fun clearDarkThemePreference() {
+    prefs().edit().remove("dark_theme").apply()
+}
 
     /** Expose SharedPreferences for reactive observation. */
     fun prefs(): android.content.SharedPreferences = apiService.prefs()

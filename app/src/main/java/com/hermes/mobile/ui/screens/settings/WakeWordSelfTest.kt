@@ -98,7 +98,7 @@ fun WakeWordSelfTestRow() {
             text = {
                 Text(
                     text = report,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
                     modifier = Modifier.padding(top = HermesSpacing.xs),
                 )
             },

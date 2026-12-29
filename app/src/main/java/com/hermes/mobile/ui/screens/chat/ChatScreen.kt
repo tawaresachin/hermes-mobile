@@ -1,6 +1,6 @@
 package com.hermes.mobile.ui.screens.chat
+import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
-import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.Manifest
 import android.content.Context
@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.runtime.*
@@ -828,6 +826,32 @@ class ChatViewModel @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) { }
+        }
+    }
+
+    /** In-place retry: flip the FAILED row back to SENDING and re-run its
+    turn on the SAME row (no duplicate user bubble). While another turn
+    streams, the retry queues behind it like any queued message.
+    // shortcut: retry keeps the uploaded attachment URL; the local file
+    // path is not stored on Message, so a path-only attachment retries
+    // by URL. Upgrade: persist attachmentPath on Message. */
+    fun retryMessage(msgId: Long) {
+        val sid = _sessionId.value ?: return
+        val msg = _messages.value.firstOrNull { it.id == msgId } ?: return
+        if (msg.status != MessageStatus.FAILED || msg.content.isBlank()) return
+        val model = _currentModel.value
+        val provider = providerFor(model)
+        val reply = msg.replyToText?.let { Message(sessionId = sid, role = MessageRole.USER, content = it) }
+        // Flip locally at once so a double-tap cannot enqueue twice.
+        _messages.value = _messages.value.map { if (it.id == msgId) it.copy(status = MessageStatus.SENDING) else it }
+        viewModelScope.launch {
+            try { repository.markMessageSending(msgId) } catch (_: Exception) { }
+            if (_isStreaming.value) {
+                pendingQueue.addLast(QueuedMessage(msg.content, msg.attachmentUrl, msg.attachmentType, reply, msgId))
+                _queuedIds.value = _queuedIds.value + msgId
+            } else {
+                startTurn(sid, msg.content, msg.attachmentUrl, msg.attachmentType, reply, msgId, model, provider, "")
+            }
         }
     }
 
@@ -1911,14 +1935,21 @@ fun ChatScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(modifier = Modifier.width(HermesSpacing.xs))
-                // Hermes logo — the golden Caduceus (circle‑clipped)
-                Image(
-                    painter = painterResource(R.drawable.hermes_caduceus),
-                    contentDescription = "Hermes",
+                // Hermes glyph — winged-H mark on a primary container disc
+                Box(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                )
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.hermes_glyph),
+                        contentDescription = "Hermes",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(5.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 // Model chip (tappable — opens model picker)
                 Row(
@@ -1947,7 +1978,7 @@ fun ChatScreen(
                                 else -> selectedModelName
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = HermesPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1956,13 +1987,13 @@ fun ChatScreen(
                             Text(
                                 text = "${meterFmt(contextUsed)} / ${meterFmt(contextTotal)} tokens",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LightFgMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                     Spacer(modifier = Modifier.width(HermesSpacing.xs))
                     Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
+                        imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = "Select model",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -1987,7 +2018,7 @@ fun ChatScreen(
                         contentDescription = if (swarmOn && !swarmActive) {
                             "Swarm mode on, agent not ready"
                         } else "Swarm mode",
-                        tint = if (swarmActive) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (swarmActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 // Sessions — chat-centric entry (drawer-less): one tap from
@@ -2004,7 +2035,7 @@ fun ChatScreen(
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = "Search",
-                        tint = if (showSearch) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (showSearch) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 // New chat — creates + opens a fresh session
@@ -2139,7 +2170,7 @@ fun ChatScreen(
                 // Telegram chat canvas: light gray (light) / deep navy (dark)
                 // so white bubbles pop.
                 .background(
-                    if (LocalDarkTheme.current) ChatBackgroundDark else ChatBackgroundLight
+                    MaterialTheme.colorScheme.background
                 )
         ) {
             // Error banner as an OVERLAY (aligned top, floating above the
@@ -2277,7 +2308,13 @@ fun ChatScreen(
                             Modifier.padding(top = if (isGroupStart) 6.dp else 1.dp)
                         ) {
                             if (newDay) {
-                                DatePill(text = dateLabel)
+                                // Centered date chip (wrap-content) instead of a full-width bar.
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    DatePill(text = dateLabel)
+                                }
                             }
                             MessageBubble(
                                 message = message,
@@ -2290,6 +2327,10 @@ fun ChatScreen(
                                     imageViewerUrl = url
                                     showImageViewer = url
                                 },
+                                // In-place retry: the VM flips this row FAILED -> SENDING and re-runs its turn (no duplicate bubble).
+                                onRetry = if (message.status == MessageStatus.FAILED && message.content.isNotBlank()) {
+                                    { vm.retryMessage(message.id) }
+                                } else null,
                                 onStop = if (
                                     message.role == MessageRole.USER &&
                                     (
@@ -2378,7 +2419,7 @@ fun ChatScreen(
                                 message = message,
                                 displayContent = displayContent ?: "",
                                 isStreaming = isStreamingThis,
-                                isDark = LocalDarkTheme.current
+                                isDark = isDarkMaterialTheme()
                             )
                         } // Column (date pill + bubble) — reverseLayout, no flip
                     }
@@ -2412,7 +2453,7 @@ fun ChatScreen(
                         .size(40.dp),
                     shape = CircleShape,
                     containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = HermesPrimary,
+                    contentColor = MaterialTheme.colorScheme.primary,
                     elevation = FloatingActionButtonDefaults.elevation(6.dp)
                 ) {
                     Box {
@@ -2430,7 +2471,7 @@ fun ChatScreen(
                                     .align(Alignment.TopEnd)
                                     .offset(x = 2.dp, y = (-2).dp)
                                     .background(
-                                        HermesPrimary,
+                                        MaterialTheme.colorScheme.primary,
                                         CircleShape
                                     )
                                     .padding(horizontal = HermesSpacing.xs, vertical = 1.dp)
@@ -2704,7 +2745,7 @@ fun ChatScreen(
         if (swarmRestart) {
             AlertDialog(
                 onDismissRequest = { vm.dismissSwarmRestart() },
-                icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = HermesPrimary) },
+                icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 title = { Text("Restart your gateway") },
                 text = { Text(SwarmSetup.restartReason()) },
                 confirmButton = {
@@ -3151,7 +3192,7 @@ private fun SelectionActionBar(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = HermesPrimary.copy(alpha = 0.08f),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
         tonalElevation = 0.dp
     ) {
         Row(
@@ -3212,14 +3253,14 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
             modifier = Modifier
                 .width(HermesSpacing.xs)
                 .height(HermesSpacing.xxl)
-                .background(HermesPrimary, MaterialTheme.shapes.extraSmall)
+                .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall)
         )
         Spacer(modifier = Modifier.width(HermesSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Editing your message",
                 style = MaterialTheme.typography.labelSmall,
-                color = HermesPrimary,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium
             )
             Text(
@@ -3241,7 +3282,7 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
             onClick = onSend,
             modifier = Modifier.size(32.dp),
             shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = HermesPrimary)
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.Send,
@@ -3264,7 +3305,7 @@ private fun SwarmSetupDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!installing) onDismiss() },
-        icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = HermesPrimary) },
+        icon = { Icon(Icons.Filled.Hive, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text("Set up Swarm mode") },
         text = {
             Column {
@@ -3289,7 +3330,7 @@ private fun SwarmSetupDialog(
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = HermesPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 }
@@ -3349,14 +3390,11 @@ private fun ForwardDialog(
 
 @Composable
 private fun DatePill(text: String) {
-    // fillMaxWidth + centered text: `align` only exists in BoxScope, and
-    // this Surface is called from a Column (inside the flipped list item).
+    // Wrap-content chip; the caller centers it (Box) inside the list item.
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = HermesSpacing.xs)
+        modifier = Modifier.padding(vertical = HermesSpacing.xs)
     ) {
         Text(
             text = text,
@@ -3395,7 +3433,7 @@ private fun ThinkingSubtitle(): String {
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(HermesMotion.durLong, easing = LinearEasing),
+            animation = tween(400, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "dots"
@@ -3458,7 +3496,7 @@ private fun ChatSearchBar(
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = HermesPrimary,
+                focusedIndicatorColor = MaterialTheme.colorScheme.primary,
                 unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
             )
         )

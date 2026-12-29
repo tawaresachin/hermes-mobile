@@ -1,107 +1,89 @@
 package com.hermes.mobile.ui.theme
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 
-// ═══════════════════════════════════════════════════════════
-// Telegram-inspired color palette
-// Reference: Telegram Android design tokens
-// ═══════════════════════════════════════════════════════════
+// One scheme, role-named. Primary (telegram-blue derivative) = the ONE
+// accent; secondary (green) = done/success RESULT only, tertiary (amber)
+// = running/warning RESULT only — never decoration (design.md v7 §3).
+// Every pair below was contrast-checked at 4.5:1+ for the text it carries
+// (see docs/token-map.md for the ratio table and the old-token mapping).
+// #0088CC itself fails AA on paper (3.49:1), so the accent role uses
+// accessible derivatives: light #006FA8 (4.90:1 on paper), dark #5EB1E8
+// (6.91:1 on dark surface); #0088CC stays the decorative hue they derive from.
 
-// ── Brand accent — Telegram Blue ──
-val TelegramBlue        = Color(0xFF0088CC)
-val TelegramBlueLight   = Color(0xFF33A0D6)
-val TelegramBlueDark    = Color(0xFF2AABEE)
+private val LightPrimary = Color(0xFF006FA8)
+private val DarkPrimary = Color(0xFF5EB1E8)
 
-// ── Dark theme (Telegram navy) ──
-val DarkBg = Color(0xFF171512)
-val DarkSurface = Color(0xFF23201C) // cards
-val DarkSurface2 = Color(0xFF2E2A25) // elevated / variant
-val DarkBorder = Color(0xFF3D3831)
-val DarkFg = Color(0xFFF5F1EA) // primary text
-val DarkFgMuted = Color(0xFFA49E94) // secondary
+val HermesLightScheme = androidx.compose.material3.lightColorScheme(
+    primary = LightPrimary,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6EBF7),
+    onPrimaryContainer = Color(0xFF004A6B),
+    secondary = Color(0xFF2E7D32),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDFF2E1),
+    onSecondaryContainer = Color(0xFF123B1E),
+    tertiary = Color(0xFF8A5A00),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFE8C2),
+    onTertiaryContainer = Color(0xFF4A2F00),
+    error = Color(0xFFB3261E),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFF4F6F9),
+    onBackground = Color(0xFF14181D),
+    surface = Color(0xFFFFFFFF),
+surfaceContainerLowest = Color(0xFFFFFFFF),
+surfaceContainerLow = Color(0xFFF0F3F7),
+surfaceContainer = Color(0xFFE9EEF3),
+surfaceContainerHigh = Color(0xFFE2E8F0),
+surfaceContainerHighest = Color(0xFFD7DFE9),
+    onSurface = Color(0xFF14181D),
+    surfaceVariant = Color(0xFFE3E8EF),
+    onSurfaceVariant = Color(0xFF55606D),
+    outline = Color(0xFF7A8594),
+    outlineVariant = Color(0xFFC4CDD8)
+)
 
-// ── Light theme (Telegram white) ──
-val LightBg = Color(0xFFF6F2EC)
-val LightSurface = Color(0xFFFFFDF9)
-val LightSurface2 = Color(0xFFEFE9DF) // variant
-val LightBorder = Color(0xFFE7E1D8)
-val LightFg = Color(0xFF191817)
-val LightFgMuted = Color(0xFF6B665F)
+val HermesDarkScheme = androidx.compose.material3.darkColorScheme(
+    primary = DarkPrimary,
+    onPrimary = Color(0xFF06293D),
+    primaryContainer = Color(0xFF0B3D5C),
+    onPrimaryContainer = Color(0xFFD6EBF7),
+    secondary = Color(0xFF81C784),
+    onSecondary = Color(0xFF0D2818),
+    secondaryContainer = Color(0xFF1F4D2E),
+    onSecondaryContainer = Color(0xFFC8E6C9),
+    tertiary = Color(0xFFF2B544),
+    onTertiary = Color(0xFF121212),
+    tertiaryContainer = Color(0xFF5C3D00),
+    onTertiaryContainer = Color(0xFFFFE8C2),
+    error = Color(0xFFF2B8B5),
+    onError = Color(0xFF601410),
+    errorContainer = Color(0xFF8C1D18),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF0E1116),
+    onBackground = Color(0xFFE6EAF0),
+    surface = Color(0xFF151A21),
+surfaceContainerLowest = Color(0xFF0A0D11),
+surfaceContainerLow = Color(0xFF12171E),
+surfaceContainer = Color(0xFF171E27),
+surfaceContainerHigh = Color(0xFF1F2833),
+surfaceContainerHighest = Color(0xFF2A3441),
+    onSurface = Color(0xFFE6EAF0),
+    surfaceVariant = Color(0xFF242C36),
+    onSurfaceVariant = Color(0xFFA9B3C0),
+    outline = Color(0xFF7E8896),
+    outlineVariant = Color(0xFF2E3742)
+)
 
-// Scheme status AA pairs + accent pairings (see token-map.md; shared semantic
-// vals below remain legacy until screens adopt scheme colours per-stage).
-val ErrorLight = Color(0xFFB3261E)
-val ErrorDark = Color(0xFFF2B8B5)
-val OnAccentWhite = Color(0xFFFFFFFF)
-val AccentContainerLight = Color(0xFFE8F3FA)
+// Brand artwork only (logo gradient) — not an app UI role, see token-map.
+val HermesGreen = Color(0xFF7ED957)
+val HermesViolet = Color(0xFF8B5CF6)
 
-// ── Semantic ──
-val TelegramRed        = Color(0xFFE53935)
-val TelegramGreen      = Color(0xFF43A047)
-val TelegramAmber      = Color(0xFFFB8C00)
-
-// ── Extended semantic (new) ──
-val ReadReceiptBlue    = Color(0xFF4FC3F7)  // read receipt double-check
-val ApprovalWarning    = Color(0xFFE5A100)  // approval card border
-
-// ── Semantic aliases (moved up for forward references) ──
-val ErrorRed      = TelegramRed
-val SuccessGreen  = TelegramGreen
-val WarningAmber  = TelegramAmber
-
-// ── Table tokens ──
-val TableBgLight       = Color(0xFFEEF2F7)
-val TableBgDark        = Color(0xFF2B3A4A)
-val TableHeaderBgLight = Color(0xFFDCE4ED)
-val TableHeaderBgDark  = Color(0xFF1E2D3D)
-val TableTextHeaderLight = Color(0xFF1A1A1A)
-val TableTextHeaderDark  = Color.White
-val TableTextBodyLight   = Color(0xFF425262)
-val TableTextBodyDark    = Color(0xFFB0BEC5)
-val TableDividerLight    = Color(0xFFC4CDD4)
-val TableDividerDark     = Color(0xFF3D4F60)
-
-// ── Session status badges ──
-val StatusWorking      = Color(0xFFB44DFF)  // purple
-val StatusDone         = Color(0xFF34A853)  // green
-val StatusError        = ErrorRed
-val StatusNeedsInput   = WarningAmber
-
-// ── Chat bubbles ──
-val UserBubbleLight    = Color(0xFFE1FFC7)   // classic Telegram green
-val UserBubbleDark     = Color(0xFF2B5278)   // dark blue on dark
-val OtherBubbleLight   = Color(0xFFFFFFFF)   // white
-val OtherBubbleDark    = Color(0xFF1E2B39)   // dark navy
-
-// ── Telegram chat background ──
-val ChatBackgroundLight = Color(0xFFEFF2F5)  // Telegram light chat gray
-val ChatBackgroundDark  = Color(0xFF0E1621)  // Telegram dark chat navy
-val InputBarLight       = Color(0xFFFFFFFF)  // Telegram input: white field
-val InputBarDark        = Color(0xFF17212B)  // Telegram dark input field
-
-// ── Code blocks ──
-
-// ═══════════════════════════════════════════════════════════
-// Voice sphere — FRIDAY/Siri neon palette
-// (the conversation orb's palette in VoiceScreen)
-// ═══════════════════════════════════════════════════════════
-val VoiceNeonCyan      = Color(0xFF69E5E5)
-val VoiceNeonBlue      = Color(0xFF3D8BFF)
-val VoiceNeonViolet    = Color(0xFF8A3BFF)
-val VoiceNeonMagenta   = Color(0xFFFF4DD2)
-val VoiceNeonRed       = Color(0xFFFF4D4D)
-val VoiceCoreWhite     = Color(0xFFF2F7FF)
-
-// ════════════════════════════════════════════════════════════
-// BACKWARD-COMPATIBLE ALIASES
-// ════════════════════════════════════════════════════════════
-
-// Brand
-val HermesPrimary       = TelegramBlue
-val HermesPrimaryLight  = TelegramBlueLight
-val HermesPrimaryDark   = TelegramBlueDark
-val HermesSecondary     = TelegramBlue
-// Backward-compatible aliases
-val HermesPrimaryDarkAA = Color(0xFF005FCC)  // AAA-safe for light mode
-val HermesSecondaryDark = Color(0xFF1D4ED8)  // darker blue
-val HermesAccent        = TelegramBlue
+// Code-block backgrounds sit outside the scheme (dark editor surface in
+// both modes is the norm); roles live in ui/components/CodeBlock.
+val CodeBgDark = Color(0xFF1E1E1E)
+val CodeBgLight = Color(0xFFF4F4F3)

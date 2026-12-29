@@ -128,7 +128,7 @@ fun SlashCommandList(
                         Text(
                             text = cmd.command,
                             fontWeight = FontWeight.SemiBold,
-                            color = HermesPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(end = HermesSpacing.md)
                         )
                         Text(

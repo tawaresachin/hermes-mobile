@@ -153,6 +153,7 @@ data class SettingsUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val errorDetail: String? = null,
     val isDarkTheme: Boolean = false,
+    val themeMode: String = "system", // "light" | "dark" | "system"
     // Keep Computer Awake (platform-generic: works on any host OS)
     val keepAwake: Boolean = false,
     val awakeMechanism: String? = null,
@@ -365,9 +366,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         // Load dark theme
-        if (repository.hasDarkThemePreference()) {
-            _uiState.update { it.copy(isDarkTheme = repository.isDarkTheme()) }
-        }
+        val darkSaved = repository.hasDarkThemePreference()
+_uiState.update { it.copy(
+themeMode = if (!darkSaved) "system" else if (repository.isDarkTheme()) "dark" else "light",
+isDarkTheme = if (darkSaved) repository.isDarkTheme() else it.isDarkTheme,
+) }
         // Load usage stats
         loadUsageStats()
         _uiState.update { it.copy(caveman = repository.isCaveman(), autoApprove = repository.isAutoApprove()) }
@@ -1176,11 +1179,14 @@ class SettingsViewModel @Inject constructor(
         repository.resetChatFontToAuto()
     }
 
-    fun toggleTheme() {
-        val newValue = !_uiState.value.isDarkTheme
-        _uiState.update { it.copy(isDarkTheme = newValue) }
-        repository.saveDarkTheme(newValue)
-    }
+    fun setThemeMode(mode: String) {
+when (mode) {
+"system" -> repository.clearDarkThemePreference()
+"dark" -> repository.saveDarkTheme(true)
+else -> repository.saveDarkTheme(false)
+}
+_uiState.update { it.copy(themeMode = mode) }
+}
 
     /** Silent health check when Settings opens: keep the header honest without
      * waiting for the user to press Test (ME-1), mirroring Home's check. */

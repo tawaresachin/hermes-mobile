@@ -23,28 +23,25 @@ import kotlinx.coroutines.flow.*
 fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
     Column(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .padding(horizontal = HermesSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Push the text below the centered Hermes watermark (240dp tall,
-        // so its bottom edge sits ~124dp below screen center).
-        Spacer(modifier = Modifier.height(132.dp))
-
         Text(
-            text = "No messages here yet...",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            text = "Start a new conversation",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(HermesSpacing.sm))
         Text(
-            text = "Send a message or tap a suggestion below.",
+            text = "Ask Hermes anything",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         // Telegram-style suggestion chips — tap to ask instantly.
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(HermesSpacing.lg))
         val suggestions = listOf(
             "What can you do?",
             "Plan my day",
@@ -68,15 +65,15 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
 private fun SuggestionChip(onClick: () -> Unit, label: String) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = HermesPrimary.copy(alpha = 0.10f),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = HermesPrimary,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = HermesSpacing.sm)
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm)
         )
     }
 }

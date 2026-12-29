@@ -188,7 +188,7 @@ fun FilePreviewSheet(
                 }
                 is PreviewState.Text -> TextBody(s.body, s.monospace)
                 is PreviewState.Markdown -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(HermesSpacing.lg)) {
-                    MarkdownText(s.body, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
+                    MarkdownText(s.body, style = MaterialTheme.typography.bodyMedium.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize))
                 }
                 is PreviewState.Html -> HtmlBody(s.body)
                 is PreviewState.Table -> TableBody(s.header, s.rows, onDismiss)
@@ -212,7 +212,7 @@ private fun TextBody(body: String, monospace: Boolean) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(HermesSpacing.lg)) {
         Text(body, style = MaterialTheme.typography.bodyMedium.copy(
             fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
-            fontSize = 13.sp),
+            fontSize = MaterialTheme.typography.bodySmall.fontSize),
             color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -280,7 +280,7 @@ private fun SheetsBody(sheets: List<Sheet>, fallbackOpen: () -> Unit) {
             TabRow(selectedTabIndex = tab.coerceAtMost(sheets.size - 1)) {
                 sheets.forEachIndexed { i, s ->
                     Tab(selected = tab == i, onClick = { tab = i },
-                        text = { Text(s.name, maxLines = 1, fontSize = 12.sp) })
+                        text = { Text(s.name, maxLines = 1, fontSize = MaterialTheme.typography.labelLarge.fontSize) })
                 }
             }
         }

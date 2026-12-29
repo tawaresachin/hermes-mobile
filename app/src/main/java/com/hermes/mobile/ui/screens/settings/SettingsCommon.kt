@@ -88,8 +88,8 @@ fun SettingsToggle(
             onCheckedChange = if (enabled) onCheckedChange else null,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = HermesPrimary,
-                checkedTrackColor = HermesPrimary.copy(alpha = 0.3f),
+                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
                 uncheckedThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                 uncheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
             )
@@ -119,7 +119,7 @@ fun SetupHelpSection(title: String, steps: List<String>) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        color = HermesPrimary,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(bottom = HermesSpacing.sm)
     )
     steps.forEachIndexed { index, step ->
@@ -133,14 +133,14 @@ fun SetupHelpSection(title: String, steps: List<String>) {
                 modifier = Modifier
                     .size(20.dp)
                     .clip(CircleShape)
-                    .background(HermesPrimary.copy(alpha = 0.12f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "${index + 1}",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = HermesPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))

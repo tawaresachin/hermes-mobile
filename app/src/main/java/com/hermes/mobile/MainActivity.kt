@@ -4,11 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.lifecycle.lifecycleScope
 import com.hermes.mobile.data.repository.HermesRepository
 import com.hermes.mobile.ui.theme.HermesMobileTheme
-import com.hermes.mobile.ui.theme.LocalDarkTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
             }
 
-            val actualDark = isDarkTheme ?: false
+            val actualDark = isDarkTheme ?: isSystemInDarkTheme()
             // Direct-API posture: a saved base URL + API key IS the session.
             // Reactive: flips true right after Test saves.
             var apiPaired by remember {
@@ -80,14 +80,12 @@ class MainActivity : ComponentActivity() {
                 prefs.registerOnSharedPreferenceChangeListener(cfgListener)
                 onDispose { prefs.unregisterOnSharedPreferenceChangeListener(cfgListener) }
             }
-            CompositionLocalProvider(LocalDarkTheme provides actualDark) {
-                HermesMobileTheme(darkTheme = actualDark) {
-                    MainNavigation(
-                        isLoggedIn = apiPaired,
-                        initialSessionId = deepLinkSession,
-                        initialKanbanTask = deepLinkKanbanTask,
-                    )
-                }
+            HermesMobileTheme(darkTheme = actualDark) {
+                MainNavigation(
+                    isLoggedIn = apiPaired,
+                    initialSessionId = deepLinkSession,
+                    initialKanbanTask = deepLinkKanbanTask,
+                )
             }
         }
     }

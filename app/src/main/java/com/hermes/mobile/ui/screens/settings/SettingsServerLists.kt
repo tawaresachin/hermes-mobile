@@ -160,7 +160,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 uiState.skills.forEach { (n, d) ->
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null,
-                            tint = HermesPrimary.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(n, style = MaterialTheme.typography.bodySmall,

@@ -50,7 +50,7 @@ fun LearningGraphCardContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Share, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
@@ -59,12 +59,12 @@ fun LearningGraphCardContent(
                 Text(if (expanded) "Skills and memory from the active agent profile"
                      else "Tap to load the host graph for $scope",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (state.loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else if (expanded) {
-                IconButton(onClick = onLoad, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onLoad) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Reload")
                 }
             }

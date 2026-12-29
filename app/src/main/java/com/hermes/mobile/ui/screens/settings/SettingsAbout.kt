@@ -83,7 +83,7 @@ fun HermesAgentAboutRow(viewModel: SettingsViewModel) {
                 onClick = { viewModel.applyUpdate() },
                 modifier = Modifier.height(26.dp).defaultMinSize(minWidth = 0.dp, minHeight = 0.dp),
                 contentPadding = PaddingValues(horizontal = HermesSpacing.md, vertical = 0.dp),
-            ) { Text("Update", fontSize = 13.sp) }
+            ) { Text("Update", fontSize = MaterialTheme.typography.bodySmall.fontSize) }
             else -> Icon(Icons.Filled.Refresh, contentDescription = "Check for update",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp))
@@ -145,7 +145,7 @@ fun HermesAppVersionRow(viewModel: SettingsViewModel) {
                 onClick = { viewModel.downloadAppUpdate() },
                 modifier = Modifier.height(26.dp).defaultMinSize(minWidth = 0.dp, minHeight = 0.dp),
                 contentPadding = PaddingValues(horizontal = HermesSpacing.md, vertical = 0.dp),
-            ) { Text("Update", fontSize = 13.sp) }
+            ) { Text("Update", fontSize = MaterialTheme.typography.bodySmall.fontSize) }
             else -> Icon(Icons.Filled.Refresh, contentDescription = "Check for update",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp))

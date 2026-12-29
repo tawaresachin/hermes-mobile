@@ -148,7 +148,7 @@ class KanbanWatcherService : Service() {
         if (taskId.isBlank()) return
         val id = (event.optLong("id", 0L) % 100_000L).toInt()
         val notif = NotificationCompat.Builder(this, CHANNEL_ACTIVITY)
-            .setSmallIcon(R.drawable.hermes_logo_circle)
+            .setSmallIcon(R.drawable.hermes_notif_icon)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -185,7 +185,7 @@ class KanbanWatcherService : Service() {
     }
 
     private fun watchNotification() = NotificationCompat.Builder(this, CHANNEL_WATCH)
-        .setSmallIcon(R.drawable.hermes_logo_circle)
+        .setSmallIcon(R.drawable.hermes_notif_icon)
         .setContentTitle("Hermes Kanban")
         .setContentText("Watching for task updates")
         .setOngoing(true)

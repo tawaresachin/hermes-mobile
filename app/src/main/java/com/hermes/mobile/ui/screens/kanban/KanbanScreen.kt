@@ -1,5 +1,6 @@
 package com.hermes.mobile.ui.screens.kanban
 import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.isDarkMaterialTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,15 +80,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.hermes.mobile.KanbanNav
-import com.hermes.mobile.ui.theme.DarkBg
-import com.hermes.mobile.ui.theme.DarkSurface
-import com.hermes.mobile.ui.theme.ErrorRed
-import com.hermes.mobile.ui.theme.HermesPrimary
-import com.hermes.mobile.ui.theme.LightBg
-import com.hermes.mobile.ui.theme.LightSurface
-import com.hermes.mobile.ui.theme.LocalDarkTheme
-import com.hermes.mobile.ui.theme.SuccessGreen
-import com.hermes.mobile.ui.theme.WarningAmber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -192,13 +184,13 @@ fun KanbanScreen(
             }
             if (state.mode.enabled && state.mode.restartRequired) {
                 Surface(
-                    color = WarningAmber.copy(alpha = 0.15f),
+                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
                     modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
                 ) {
                     Text(
                         "Restart the Hermes gateway to apply the dispatcher change.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WarningAmber,
+                        color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.padding(horizontal = HermesSpacing.lg, vertical = 6.dp),
                     )
                 }
@@ -270,14 +262,14 @@ private fun KanbanHeader(
                     Text(
                         text = board,
                         style = MaterialTheme.typography.labelLarge,
-                        color = HermesPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
                         Icons.Filled.ExpandMore,
                         contentDescription = "Choose board",
-                        tint = HermesPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -296,7 +288,7 @@ private fun KanbanHeader(
             Icon(
                 Icons.Filled.Refresh,
                 contentDescription = "Refresh board",
-                tint = HermesPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(26.dp),
             )
         }
@@ -306,7 +298,7 @@ private fun KanbanHeader(
                 Icon(
                     Icons.Filled.Add,
                     contentDescription = "New task",
-                    tint = HermesPrimary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -321,7 +313,7 @@ private fun KanbanMessage(title: String, body: String, action: String, onAction:
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.Dashboard, contentDescription = null, tint = HermesPrimary,
+        Icon(Icons.Filled.Dashboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(HermesSpacing.md))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -340,7 +332,7 @@ private fun KanbanEnableCard(state: KanbanUiState, onEnable: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.Dashboard, contentDescription = null, tint = HermesPrimary,
+        Icon(Icons.Filled.Dashboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(14.dp))
         Text("Turn on Kanban mode", style = MaterialTheme.typography.titleLarge,
@@ -358,7 +350,7 @@ private fun KanbanEnableCard(state: KanbanUiState, onEnable: () -> Unit) {
         Button(
             onClick = onEnable,
             enabled = !state.modeLoading && !state.modeUpdating,
-            colors = ButtonDefaults.buttonColors(containerColor = HermesPrimary),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
         ) {
             if (state.modeLoading) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -388,19 +380,19 @@ private data class KanbanPalette(
 )
 
 @Composable
-private fun kanbanPalette(): KanbanPalette = if (LocalDarkTheme.current) {
+private fun kanbanPalette(): KanbanPalette = if (isDarkMaterialTheme()) {
     KanbanPalette(
         stageBg = MaterialTheme.colorScheme.surfaceVariant,
-        taskBg = DarkSurface,
-        childBg = DarkBg,
+        taskBg = MaterialTheme.colorScheme.surface,
+        childBg = MaterialTheme.colorScheme.background,
         border = MaterialTheme.colorScheme.outlineVariant,
         mutedText = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 } else {
     KanbanPalette(
         stageBg = MaterialTheme.colorScheme.surfaceVariant,
-        taskBg = LightBg,
-        childBg = LightSurface,
+        taskBg = MaterialTheme.colorScheme.background,
+        childBg = MaterialTheme.colorScheme.surface,
         border = MaterialTheme.colorScheme.outlineVariant,
         mutedText = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -490,14 +482,14 @@ private fun KanbanStageCard(
                 if (needsAttention > 0) {
                     Spacer(Modifier.width(6.dp))
                     Surface(
-                        color = WarningAmber.copy(alpha = 0.18f),
+                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f),
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             if (needsAttention == 1) "1 needs you" else "$needsAttention need you",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = WarningAmber,
+                            color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = HermesSpacing.xxs),
                         )
                     }
@@ -584,14 +576,14 @@ private fun KanbanTaskCardView(
                 if (task.needsAttention()) {
                     Spacer(Modifier.width(6.dp))
                     Surface(
-                        color = ErrorRed.copy(alpha = 0.15f),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             "Needs you",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = ErrorRed,
+                            color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = HermesSpacing.xxs),
                         )
                     }
@@ -773,7 +765,7 @@ private fun CreateTaskDialog(
                 }
                 error?.let {
                     Spacer(Modifier.height(6.dp))
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = ErrorRed)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -826,14 +818,14 @@ private fun TaskDetailSheet(
             if (task.status == "blocked" || task.blockKind == "needs_input") {
                 Spacer(Modifier.height(10.dp))
                 Surface(
-                    color = ErrorRed.copy(alpha = 0.12f),
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         "This task needs a decision. Unblock it to let the worker continue.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = ErrorRed,
+                        color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(10.dp),
                     )
                 }
@@ -870,10 +862,10 @@ private fun TaskDetailSheet(
                         onClick = { confirmDelete = true },
                         enabled = !busy,
                         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                            contentColor = ErrorRed,
+                            contentColor = MaterialTheme.colorScheme.error,
                         ),
                         border = androidx.compose.foundation.BorderStroke(
-                            1.dp, ErrorRed.copy(alpha = 0.5f)),
+                            1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                     ) {
                         Icon(Icons.Filled.Delete, contentDescription = null,
                             modifier = Modifier.size(16.dp))
@@ -964,7 +956,7 @@ private fun TaskDetailSheet(
                         onAction("delete", null)
                     },
                     modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = HermesSpacing.sm),
-                ) { Text("Delete", color = ErrorRed) }
+                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
@@ -988,11 +980,11 @@ private fun ActionButton(
 @Composable
 private fun statusColor(status: String): Color = when (status) {
     "triage", "todo", "scheduled" -> kanbanPalette().mutedText
-    "ready" -> HermesPrimary
-    "running" -> WarningAmber
-    "blocked" -> ErrorRed
+    "ready" -> MaterialTheme.colorScheme.primary
+    "running" -> MaterialTheme.colorScheme.tertiary
+    "blocked" -> MaterialTheme.colorScheme.error
     "review" -> Color(0xFF6366F1)
-    "done" -> SuccessGreen
+    "done" -> MaterialTheme.colorScheme.secondary
     else -> kanbanPalette().mutedText
 }
 
