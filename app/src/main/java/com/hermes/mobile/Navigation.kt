@@ -11,6 +11,8 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.ViewKanban
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -491,11 +493,12 @@ fun FirstTimeLoginGate(
                     .padding(HermesSpacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
+                Image(
+                    painter = painterResource(R.drawable.hermes_wing),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .aspectRatio(1568f / 633f)
                 )
                 Spacer(modifier = Modifier.height(HermesSpacing.lg))
                 Text(
