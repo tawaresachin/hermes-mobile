@@ -2,9 +2,15 @@ package com.hermes.mobile
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.ViewKanban
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,16 +29,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.hermes.mobile.ui.screens.chat.ChatScreen
+import com.hermes.mobile.ui.screens.home.HomeScreen
 import com.hermes.mobile.ui.screens.kanban.KanbanScreen
 import com.hermes.mobile.ui.screens.sessions.SessionsScreen
 import com.hermes.mobile.ui.screens.settings.SettingsScreen
 import com.hermes.mobile.ui.screens.terminal.TerminalScreen
 import com.hermes.mobile.ui.screens.voice.VoiceScreen
-import androidx.compose.material3.MaterialTheme
+import com.hermes.mobile.ui.theme.HermesPrimary
+import com.hermes.mobile.ui.theme.HermesMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.CubicBezierEasing
 import com.hermes.mobile.notifications.AppForeground
 import com.hermes.mobile.wake.WakeCoordinator
 import com.hermes.mobile.wake.WakeDisposition
@@ -67,18 +74,19 @@ object KanbanNav {
 sealed class Screen(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val iconOutlined: ImageVector = icon
 ) {
-    data object Home : Screen("home", "Home", Icons.Filled.Home)
-    data object Chat : Screen("chat", "Chat", Icons.Filled.Chat)
-    data object Kanban : Screen("kanban", "Kanban", Icons.Filled.Dashboard)
-    data object Voice : Screen("voice", "Voice", Icons.Filled.Mic)
-    data object Sessions : Screen("sessions", "Sessions", Icons.Filled.History)
-    data object Settings : Screen("settings", "Settings", Icons.Filled.Settings)
-    data object Terminal : Screen("terminal", "Terminal", Icons.Filled.Terminal)
+    data object Home : Screen("home", "Home", Icons.Filled.Home, Icons.Outlined.Home)
+    data object Chat : Screen("chat", "Chat", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline)
+    data object Kanban : Screen("kanban", "Kanban", Icons.Filled.ViewKanban, Icons.Outlined.ViewKanban)
+    data object Voice : Screen("voice", "Voice", Icons.Filled.Mic, Icons.Outlined.Mic)
+    data object Sessions : Screen("sessions", "Sessions", Icons.Filled.History, Icons.Outlined.History)
+    data object Settings : Screen("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+    data object Terminal : Screen("terminal", "Terminal", Icons.Filled.Terminal, Icons.Outlined.Terminal)
 }
 
-val bottomNavScreens = listOf(Screen.Chat, Screen.Sessions, Screen.Kanban, Screen.Settings)
+val bottomNavScreens = listOf(Screen.Home, Screen.Chat, Screen.Settings)
 
 // ═══════════════════════════════════════════════════════════
 // Main Navigation — NavHost + bottom bar
@@ -151,17 +159,15 @@ fun MainNavigation(
         }
     }
 
-    // Security: on a sign-out transition, leave gated screens (Voice/Sessions/Kanban)
+    // Security: leave gated screens (Chat/Voice/Sessions) IMMEDIATELY when
     // the user signs out — an already-open screen must not stay usable.
-    var wasLoggedIn by remember { mutableStateOf(isLoggedIn) }
-LaunchedEffect(isLoggedIn) {
-        val signedOutNow = wasLoggedIn && !isLoggedIn
-wasLoggedIn = isLoggedIn
-if (signedOutNow) {
-            val route = navController.currentBackStackEntry?.destination?.route
-            if (route == Screen.Voice.route ||
-                route == Screen.Sessions.route || route == Screen.Kanban.route) {
-                navController.navigate(Screen.Chat.route) {
+    LaunchedEffect(isLoggedIn, currentDestination) {
+        if (!isLoggedIn) {
+            val route = currentDestination?.route
+            if (route == Screen.Chat.route || route == Screen.Voice.route ||
+                route == Screen.Sessions.route || route == Screen.Kanban.route ||
+                route == Screen.Terminal.route) {
+                navController.navigate(Screen.Home.route) {
                     popUpTo(navController.graph.findStartDestination().id)
                     launchSingleTop = true
                 }
@@ -207,24 +213,60 @@ if (signedOutNow) {
     ) { scaffoldPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Chat.route,
+            startDestination = Screen.Home.route,
             modifier = Modifier.padding(scaffoldPadding),
-            enterTransition = { fadeIn(tween(250, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) },
-            exitTransition = { fadeOut(tween(150)) },
-            popEnterTransition = { fadeIn(tween(150)) },
-            popExitTransition = { fadeOut(tween(150)) }
+            enterTransition = { fadeIn(tween(HermesMotion.durMedium, easing = HermesMotion.emphasized)) },
+            exitTransition = { fadeOut(tween(HermesMotion.durShort)) },
+            popEnterTransition = { fadeIn(tween(HermesMotion.durShort)) },
+            popExitTransition = { fadeOut(tween(HermesMotion.durShort)) }
         ) {
             composable(Screen.Home.route) {
-// Chat-first revamp: Home destination removed. Legacy saved backstacks
-// still restore "home" — redirect to Chat instead of keeping a screen.
-LaunchedEffect(Unit) {
-navController.navigate(Screen.Chat.route) {
-popUpTo(Screen.Home.route) { inclusive = true }
-launchSingleTop = true
-}
-}
-}
-composable(Screen.Chat.route) {
+                HomeScreen(
+                    onNavigateToChat = { sessionId -> openChat(navController, sessionId) },
+                    onNavigateToSessions = {
+                        navController.navigate(Screen.Sessions.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToVoice = {
+                        // Home voice card = NEW voice session (the Voice TAB
+                        // itself resumes the latest session).
+                        VoiceNav.pendingNewSession = true
+                        navController.navigate(Screen.Voice.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToKanban = {
+                        navController.navigate(Screen.Kanban.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToTerminal = {
+                        // Terminal entry moved off the bottom bar into Home's
+                        // feature panel; the SSH session holder is
+                        // process-level, so saveState/restoreState keep the
+                        // live connection across panel/nav round-trips.
+                        navController.navigate(Screen.Terminal.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
+            composable(Screen.Chat.route) {
                 if (isLoggedIn) {
                     ChatScreen(
                         paddingValues = scaffoldPadding,
@@ -302,20 +344,6 @@ composable(Screen.Chat.route) {
                             restoreState = true
                         }
                     },
-onNavigateToVoice = {
-navController.navigate(Screen.Voice.route) {
-popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-launchSingleTop = true
-restoreState = true
-}
-},
-onNavigateToTerminal = {
-navController.navigate(Screen.Terminal.route) {
-popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-launchSingleTop = true
-restoreState = true
-}
-}
                 )
             }
             composable(Screen.Terminal.route) {
@@ -335,13 +363,8 @@ fun HermesBottomNavigationBar(
     currentDestination: androidx.navigation.NavDestination?,
     onNavigate: (Screen) -> Unit
 ) {
-    Column {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-        )
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
@@ -352,9 +375,9 @@ fun HermesBottomNavigationBar(
                 onClick = { onNavigate(screen) },
                 icon = {
                     Icon(
-                        imageVector = screen.icon,
+                        imageVector = if (selected) screen.icon else screen.iconOutlined,
                         contentDescription = screen.label,
-                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 },
@@ -363,15 +386,14 @@ fun HermesBottomNavigationBar(
                         text = screen.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                    indicatorColor = HermesPrimary.copy(alpha = 0.1f)
                 )
             )
         }
-    }
     }
 }
 

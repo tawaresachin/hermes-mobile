@@ -1,5 +1,6 @@
 package com.hermes.mobile.ui.screens.chat
 import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -69,16 +71,29 @@ private fun StatusTick(status: MessageStatus, tint: Color, onRetry: (() -> Unit)
         MessageStatus.READ -> Icon(
             imageVector = Icons.Filled.DoneAll,
             contentDescription = "Read",
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = ReadReceiptBlue,
             modifier = Modifier.size(14.dp)
         )
-        MessageStatus.FAILED -> Text(
-            text = "Tap to retry",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.clickable(enabled = onRetry != null) { onRetry?.invoke() }
+        MessageStatus.FAILED -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable(enabled = onRetry != null) { onRetry?.invoke() }
                 .padding(horizontal = 4.dp, vertical = 2.dp)
-        )
+        ) {
+            Icon(
+                imageVector = Icons.Filled.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(Modifier.width(3.dp))
+            Text(
+                text = "Tap to retry",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }
 
@@ -114,29 +129,29 @@ fun MessageBubble(
     onImageTap: ((String) -> Unit)? = null
 ) {
     val isUser = message.role == MessageRole.USER
-    val isDark = isDarkMaterialTheme()
+    val isDark = LocalDarkTheme.current
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val hapticCtx = androidx.compose.ui.platform.LocalContext.current
     val bubbleColor = if (isUser) {
-        MaterialTheme.colorScheme.primaryContainer
+        if (isDark) UserBubbleDark else UserBubbleLight
     } else {
-        Color.Transparent
+        if (isDark) OtherBubbleDark else OtherBubbleLight
     }
     // Search-jump highlight: wash the bubble with the accent tint
     val effectiveBubbleColor = if (highlighted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+        HermesPrimary.copy(alpha = 0.30f)
     } else bubbleColor
     val alignment = if (isUser) Arrangement.End else Arrangement.Start
     // Telegram-style grouping: within a group the inner corners square up
     // (6dp); the group's exposed ends stay rounded (18dp). Standalone
     // bubbles keep the exact same shape as before.
     val bubbleShape = RoundedCornerShape(
-        topStart = if (isUser) 20.dp else (if (isFirstInGroup && !isLastInGroup) 20.dp else 6.dp),
-        topEnd = if (isUser) (if (isFirstInGroup && !isLastInGroup) 20.dp else 6.dp) else 20.dp,
-        bottomStart = if (isUser) 20.dp else (if (isLastInGroup) 20.dp else 6.dp),
-        bottomEnd = if (isUser) (if (isLastInGroup) 20.dp else 6.dp) else 20.dp
+        topStart = if (isUser) 17.dp else (if (isFirstInGroup && !isLastInGroup) 17.dp else 3.dp),
+        topEnd = if (isUser) (if (isFirstInGroup && !isLastInGroup) 17.dp else 3.dp) else 17.dp,
+        bottomStart = if (isUser) 17.dp else (if (isLastInGroup) 17.dp else 3.dp),
+        bottomEnd = if (isUser) (if (isLastInGroup) 17.dp else 3.dp) else 17.dp
     )
-    val textColor = MaterialTheme.colorScheme.onSurface
+    val textColor = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
 
     // Build absolute URL for images served by the gateway plugin
     // Response media (Telegram parity): an assistant reply can CARRY media —
@@ -161,9 +176,9 @@ fun MessageBubble(
     }
 
     // Telegram-style bubble with the user's full-width preference: wide
-    // bubbles (up to 94% (user) / 98% (assistant prose)); short texts still hug.
+    // bubbles (up to ~94% incl. tail/avatar lanes); short texts still hug.
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val bubbleMax = this.maxWidth * if (isUser) 0.94f else 0.98f
+        val bubbleMax = this.maxWidth * 0.94f
         // Swipe: drag MOVES the bubble (draw-phase only — graphicsLayer below),
         // release springs it back or commits. 90px commit kept from the old
         // detector; past 135px movement is damped (0.35x) for the sluggish feel.
@@ -190,7 +205,7 @@ fun MessageBubble(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Reply,
                     contentDescription = "Reply",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HermesPrimary,
                     modifier = Modifier.graphicsLayer {
                         alpha = (if (shift.value < 0f) -shift.value / 135f else 0f).coerceIn(0f, 1f)
                     }
@@ -252,7 +267,7 @@ fun MessageBubble(
                                 }
                                 shift.value > 90f && onDelete != null -> {
                                     swipeScope.launch {
-                                        shift.animateTo(maxPx * 1.1f, tween(150))
+                                        shift.animateTo(maxPx * 1.1f, tween(HermesMotion.durShort))
                                         shift.snapTo(0f)
                                     }
                                     onDelete()
@@ -276,7 +291,7 @@ fun MessageBubble(
                     enter = fadeIn() + slideInHorizontally { -it / 2 },
                     exit = fadeOut() + slideOutHorizontally { -it / 2 }
                 ) {
-                    val checkColor = if (selected) MaterialTheme.colorScheme.primary
+                    val checkColor = if (selected) HermesPrimary
                     else MaterialTheme.colorScheme.outlineVariant
                     Icon(
                         imageVector = if (selected) Icons.Filled.CheckCircleOutline
@@ -292,25 +307,6 @@ fun MessageBubble(
             }
             // Box so the tail can OVERLAY the bubble's top corner (a Column
             // child would render below the bubble instead).
-            // Telegram-style: Hermes avatar on the LAST message of an
-            // assistant group (left side, next to the bubble).
-            if (!isUser && isLastInGroup && !isStreaming) {
-                Box(
-                    modifier = Modifier
-                        .padding(end = 6.dp, bottom = HermesSpacing.xxs)
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = androidx.compose.ui.res.painterResource(com.hermes.mobile.R.drawable.hermes_glyph),
-                        contentDescription = "Hermes",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(5.dp)
-                    )
-                }
-            }
             Box {
             // ⋮ menu — TOP-RIGHT corner overlay (Telegram-style trailing
             // affordance). Opens the full sheet: select/copy/reply/edit/
@@ -322,6 +318,7 @@ fun MessageBubble(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 3.dp, end = 3.dp)
+                        .size(18.dp)
                         .minimumInteractiveComponentSize()
                 ) {
                     Box(contentAlignment = Alignment.Center,
@@ -342,20 +339,31 @@ fun MessageBubble(
                     // (checkbox stays bright).
                     .alpha(if (selected) 0.55f else 1f)
             ) {
-                        Surface(
+            // Telegram-style: sender name above the FIRST message of an
+            // assistant group.
+            if (!isUser && isFirstInGroup && !isStreaming) {
+                Text(
+                    text = "Hermes",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HermesPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 14.dp, bottom = HermesSpacing.xxs)
+                )
+            }
+            Surface(
                 shape = bubbleShape,
                 color = effectiveBubbleColor,
                 // No shadowElevation: per-bubble shadows are the classic
                 // Compose list-scroll jank source (Telegram bubbles are flat).
                 shadowElevation = 0.dp
             ) {
-                Column(modifier = Modifier.padding(horizontal = if (isUser) 11.dp else 2.dp, vertical = if (isUser) 6.dp else 2.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)) {
                     // ── Telegram-style quote chip (reply preview) ──
                     // Rendered at the top of the replying bubble: accent-tinted
                     // box with the quoted text, max 2 lines.
                     if (message.replyToText?.isNotBlank() == true) {
                         Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            color = HermesPrimary.copy(alpha = 0.12f),
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -474,7 +482,7 @@ fun MessageBubble(
                                     text = bubbleText,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = fontSizeSp.sp,
-                                        lineHeight = (fontSizeSp + if (isUser) 6 else 10).sp),
+                                        lineHeight = (fontSizeSp + 6).sp),
                                     color = textColor,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -483,7 +491,7 @@ fun MessageBubble(
                                     text = bubbleText,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = fontSizeSp.sp,
-                                        lineHeight = (fontSizeSp + if (isUser) 6 else 10).sp),
+                                        lineHeight = (fontSizeSp + 6).sp),
                                     color = textColor,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -541,7 +549,8 @@ fun MessageBubble(
                         Spacer(modifier = Modifier.height(HermesSpacing.xxs))
                         Surface(
                             shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                            color = if (isUser) Color.White.copy(alpha = 0.18f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                         ) {
                             Text(
                                 text = message.reaction!!,
@@ -567,15 +576,17 @@ fun MessageBubble(
                                 Text(
                                     text = "edited",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isUser) Color.White.copy(alpha = 0.45f)
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                                 )
                                 Spacer(modifier = Modifier.width(HermesSpacing.xs))
                             }
                             Text(
-                                text = remember(message.timestamp) { formatTime(message.timestamp) },
+                                text = formatTime(message.timestamp),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isUser) Color.White.copy(alpha = 0.65f)
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                             )
                             if (isStreaming) {
                                 // Tiny streaming indicator
@@ -583,7 +594,7 @@ fun MessageBubble(
                                 Box(
                                     modifier = Modifier
                                         .size(4.dp)
-                                        .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                                        .background(HermesPrimary, CircleShape)
                                 )
                             }
                             // Delivery ticks are rendered once above (always
@@ -599,7 +610,7 @@ fun MessageBubble(
             // BOX child so it overlays the bubble corner (BoxScope.align
             // accepts full alignments; ColumnScope only horizontal ones).
             // One tail per GROUP: only the first (top) message carries it.
-            if (isUser && isFirstInGroup) { // tail only on the user bubble
+            if (isFirstInGroup) {
             Canvas(
                 modifier = Modifier
                     .align(if (isUser) Alignment.TopEnd else Alignment.TopStart)
@@ -638,7 +649,7 @@ fun FullWidthTableOverlay(
     modifier: Modifier = Modifier
 ) {
     if (isStreaming || message.role == MessageRole.USER) return
-    val table = remember(displayContent) { parseTablesOf(displayContent) } ?: return
+    val table = parseTablesOf(displayContent) ?: return
     // EVERY table in the message renders (the first parser silently left a
     // second table as raw pipe text); prose is handled by the bubble itself.
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = HermesSpacing.sm)) {
@@ -656,7 +667,7 @@ fun FullWidthTableOverlay(
  * the bubble keeps the prose between/around them.
  */
 private fun parseTablesOf(text: String): TableParse? =
-    if ('|' !in text && '│' !in text) null else com.hermes.mobile.ui.markdown.parseTables(text)
+    com.hermes.mobile.ui.markdown.parseTables(text)
 
 
 
@@ -677,7 +688,7 @@ private fun VideoAttachmentRow(name: String, url: String, onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Filled.PlayCircle,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = HermesPrimary,
                 modifier = Modifier.size(40.dp)
             )
             Spacer(modifier = Modifier.width(HermesSpacing.md))

@@ -942,16 +942,6 @@ class HermesRepository @Inject constructor(
 
     fun hasDarkThemePreference(): Boolean = apiService.hasDarkThemePreference()
 
-/** Drop the explicit override so the system setting decides ("System" mode). */
-fun clearDarkThemePreference() {
-    prefs().edit().remove("dark_theme").apply()
-}
-
-fun saveThemeMode(mode: String) { prefs().edit().putString("theme_mode", mode).apply() }
-fun getThemeMode(): String? = prefs().getString("theme_mode", null)
-fun saveDynamicColor(enabled: Boolean) { prefs().edit().putBoolean("dynamic_color", enabled).apply() }
-fun isDynamicColor(): Boolean = prefs().getBoolean("dynamic_color", false)
-
     /** Expose SharedPreferences for reactive observation. */
     fun prefs(): android.content.SharedPreferences = apiService.prefs()
 

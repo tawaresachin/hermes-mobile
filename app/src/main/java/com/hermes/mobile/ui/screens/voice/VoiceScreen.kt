@@ -1,5 +1,4 @@
 package com.hermes.mobile.ui.screens.voice
-import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.Manifest
@@ -61,6 +60,7 @@ import com.hermes.mobile.ui.components.AutoPlayAudio
 import com.hermes.mobile.ui.components.ModelPickerSheet
 import com.hermes.mobile.ui.components.ModelPickerSheetWithContext
 import com.hermes.mobile.ui.screens.chat.ApprovalCard
+import com.hermes.mobile.ui.theme.HermesPrimary
 import com.hermes.mobile.wake.WakeWordService
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -183,14 +183,14 @@ fun VoiceScreen() {
                     Text(
                         text = displayName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = HermesPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(modifier = Modifier.width(HermesSpacing.xs))
                 IconButton(onClick = { showModelPicker = true }) {
-                    Icon(Icons.Filled.Tune, contentDescription = "Change model")
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = "Change model")
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -211,7 +211,7 @@ fun VoiceScreen() {
                 .padding(horizontal = HermesSpacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Forum, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.History, contentDescription = "Past conversations", tint = HermesPrimary, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.sm))
             val current = sessions.firstOrNull { it.id == selectedSessionId }
             Text(
@@ -226,10 +226,10 @@ fun VoiceScreen() {
             Text(
                 text = "change",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = HermesPrimary,
             )
             Spacer(modifier = Modifier.width(HermesSpacing.xxs))
-            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = HermesPrimary, modifier = Modifier.size(18.dp))
         }
 
         // Live transcript turns
@@ -255,7 +255,7 @@ fun VoiceScreen() {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Surface(
                         shape = RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        color = HermesPrimary.copy(alpha = 0.14f),
                         modifier = Modifier.fillMaxWidth(0.85f).widthIn(max = 420.dp)
                     ) {
                         Text(
@@ -319,7 +319,7 @@ fun VoiceScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (convPhase == ConversationPhase.Paused ||
                     (convPhase == ConversationPhase.Off && convStatus != null)
-                ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                ) MaterialTheme.colorScheme.error else HermesPrimary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = HermesSpacing.xl)
             )
@@ -359,9 +359,9 @@ fun VoiceScreen() {
             Spacer(modifier = Modifier.height(HermesSpacing.md))
             if (conversationOn) {
                 TextButton(onClick = { vm.stopConversation() }) {
-                    Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.StopCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(HermesSpacing.sm))
-                    Text("Stop conversation")
+                    Text("End")
                 }
             } else {
                 OutlinedButton(onClick = { beginConversation() }) {
@@ -423,9 +423,9 @@ fun VoiceScreen() {
                         .padding(horizontal = HermesSpacing.md, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.AddComment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = HermesPrimary)
                     Spacer(modifier = Modifier.width(HermesSpacing.md))
-                    Text("New conversation", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("New conversation", style = MaterialTheme.typography.bodyLarge, color = HermesPrimary)
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = HermesSpacing.xs))
                 LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
@@ -436,7 +436,7 @@ fun VoiceScreen() {
                                 .clip(MaterialTheme.shapes.medium)
                                 .background(
                                     if (s.id == selectedSessionId)
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                        HermesPrimary.copy(alpha = 0.08f)
                                     else Color.Transparent
                                 )
                                 .clickable {
@@ -463,7 +463,7 @@ fun VoiceScreen() {
                                 )
                             }
                             if (s.id == selectedSessionId) {
-                                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = HermesPrimary)
                             }
                         }
                     }

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,7 +50,7 @@ fun LearningGraphCardContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Share, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
@@ -59,13 +59,13 @@ fun LearningGraphCardContent(
                 Text(if (expanded) "Skills and memory from the active agent profile"
                      else "Tap to load the host graph for $scope",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
             if (state.loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else if (expanded) {
-                IconButton(onClick = onLoad) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Reload")
+                IconButton(onClick = onLoad, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.RestartAlt, contentDescription = "Retry/refresh")
                 }
             }
         }

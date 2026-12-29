@@ -153,8 +153,6 @@ data class SettingsUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val errorDetail: String? = null,
     val isDarkTheme: Boolean = false,
-    val themeMode: String = "dark", // "light" | "dark" | "system" (dark-first default)
-    val dynamicColor: Boolean = false,
     // Keep Computer Awake (platform-generic: works on any host OS)
     val keepAwake: Boolean = false,
     val awakeMechanism: String? = null,
@@ -367,12 +365,9 @@ class SettingsViewModel @Inject constructor(
             }
         }
         // Load dark theme
-        val darkSaved = repository.hasDarkThemePreference()
-_uiState.update { it.copy(
-themeMode = repository.getThemeMode() ?: if (!darkSaved) "dark" else if (repository.isDarkTheme()) "dark" else "light",
-dynamicColor = repository.isDynamicColor(),
-isDarkTheme = if (darkSaved) repository.isDarkTheme() else it.isDarkTheme,
-) }
+        if (repository.hasDarkThemePreference()) {
+            _uiState.update { it.copy(isDarkTheme = repository.isDarkTheme()) }
+        }
         // Load usage stats
         loadUsageStats()
         _uiState.update { it.copy(caveman = repository.isCaveman(), autoApprove = repository.isAutoApprove()) }
@@ -1181,20 +1176,11 @@ isDarkTheme = if (darkSaved) repository.isDarkTheme() else it.isDarkTheme,
         repository.resetChatFontToAuto()
     }
 
-    fun setThemeMode(mode: String) {
-when (mode) {
-"system" -> repository.clearDarkThemePreference()
-"dark" -> repository.saveDarkTheme(true)
-else -> repository.saveDarkTheme(false)
-}
-repository.saveThemeMode(mode)
-_uiState.update { it.copy(themeMode = mode) }
-}
-
-fun setDynamicColor(enabled: Boolean) {
-repository.saveDynamicColor(enabled)
-_uiState.update { it.copy(dynamicColor = enabled) }
-}
+    fun toggleTheme() {
+        val newValue = !_uiState.value.isDarkTheme
+        _uiState.update { it.copy(isDarkTheme = newValue) }
+        repository.saveDarkTheme(newValue)
+    }
 
     /** Silent health check when Settings opens: keep the header honest without
      * waiting for the user to press Test (ME-1), mirroring Home's check. */

@@ -45,7 +45,7 @@ class SmokeTest {
     @Test
     fun emptyChatStateRenders() {
         composeRule.setContent { EmptyChatState() }
-        composeRule.onNodeWithText("Start a new conversation").assertExists()
+        composeRule.onNodeWithText("No messages here yet...").assertExists()
         // A suggestion chip renders with its label — proves the chip path, not just the header.
         composeRule.onNodeWithText("What can you do?").assertExists()
     }

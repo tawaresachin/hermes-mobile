@@ -1,5 +1,4 @@
 package com.hermes.mobile.ui.screens.chat
-import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
@@ -13,6 +12,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.hermes.mobile.network.ServerCommand
@@ -40,7 +45,7 @@ import kotlinx.coroutines.flow.*
 // Input bar
 // ═══════════════════════════════════════════════════════════════
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun InputBar(
     inputText: String,
@@ -51,15 +56,18 @@ fun InputBar(
     onToggleHandsFree: () -> Unit = {},
     wakeArmed: Boolean = false,
     onToggleWake: () -> Unit = {},
+    onEmoji: (String) -> Unit,
     onAttach: () -> Unit,
     pendingAttachments: List<PendingAttachment>,
     onRemoveAttachment: (PendingAttachment) -> Unit,
     onMarkup: (() -> Unit)? = null,
     isStreaming: Boolean,
+    showEmojiPicker: Boolean,
+    onToggleEmojiPicker: () -> Unit,
     enabled: Boolean,
     serverCommands: List<ServerCommand> = emptyList()
 ) {
- val haptics = LocalHapticFeedback.current
+    val haptics = LocalHapticFeedback.current
     // ── Slash command state ──
     var commandsSheetOpen by remember { mutableStateOf(false) }
     var commandSearch by remember { mutableStateOf("") }
@@ -76,9 +84,9 @@ fun InputBar(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+        shadowElevation = 2.dp
     ) {
         Column {
             // Slash command list (above the input, like Telegram)
@@ -100,17 +108,22 @@ fun InputBar(
                 )
             }
 
+            // Emoji picker popup (above the bar, like Telegram)
+            if (showEmojiPicker) {
+                EmojiPickerGrid(onEmojiSelected = onEmoji)
+            }
+
             // Telegram composer: ONE unified rounded pill holds
             // [Menu][emoji][field][attach][mic/send] — no separate
             // inner field pill, no emoji glyph, flat outline icons.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = HermesSpacing.md, end = HermesSpacing.md, top = HermesSpacing.xs, bottom = HermesSpacing.sm)
+                    .padding(horizontal = HermesSpacing.sm, vertical = 6.dp)
                     .clip(MaterialTheme.shapes.extraLarge)
                     .background(
-                        MaterialTheme.colorScheme.surfaceContainer
-                    ).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge)
+                        if (LocalDarkTheme.current) InputBarDark else InputBarLight
+                    )
                     .padding(start = HermesSpacing.xs, end = HermesSpacing.xs, top = HermesSpacing.xxs, bottom = HermesSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -119,29 +132,36 @@ fun InputBar(
                     // ── 0. Bot command pill (opens the full command sheet;
                     // typing replaces it with the emoji button) ──
                     if (!hasContent && serverCommands.isNotEmpty()) {
-                        Surface(
+                        IconButton(
                             onClick = {
                                 commandsSheetOpen = true
                                 commandSearch = ""
                             },
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            modifier = Modifier.size(40.dp),
                             enabled = enabled
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                // Icon-only pill — label removed by user request.
-                                Icon(
-                                    imageVector = Icons.Filled.Menu,
-                                    contentDescription = "Commands",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Terminal,
+                                contentDescription = "Slash commands",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
-                        Spacer(Modifier.width(HermesSpacing.xxs))
+                    }
+
+                    // ── 1. Emoji button (flat outline smiley, Telegram tint) ──
+                    IconButton(
+                        onClick = onToggleEmojiPicker,
+                        modifier = Modifier.size(40.dp),
+                        enabled = enabled
+                    ) {
+                        Icon(
+                            imageVector = if (showEmojiPicker) Icons.Outlined.Keyboard
+                                          else Icons.Outlined.Mood,
+                            contentDescription = "Emoji",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
 
                     // ── 2. Text field (transparent inside the unified pill) ──
@@ -153,9 +173,9 @@ fun InputBar(
                             .heightIn(min = 36.dp, max = 120.dp),
                         placeholder = {
                             Text(
-                                text = if (handsFree) "Listening…" else "Ask Hermes…",
+                                text = if (handsFree) "Listening…" else "Message Hermes…",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
                         },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -166,7 +186,7 @@ fun InputBar(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = MaterialTheme.colorScheme.primary
+                            cursorColor = HermesPrimary
                         ),
                         shape = MaterialTheme.shapes.extraLarge,
                         singleLine = false,
@@ -177,11 +197,11 @@ fun InputBar(
                     // ── 3. Attach button ──
                     IconButton(
                         onClick = onAttach,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(40.dp),
                         enabled = enabled
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Add,
+                            imageVector = Icons.Outlined.AttachFile,
                             contentDescription = "Attach",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
@@ -194,7 +214,7 @@ fun InputBar(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .combinedClickable(
                                 enabled = enabled,
@@ -219,37 +239,51 @@ fun InputBar(
                                     .align(Alignment.TopEnd)
                                     .padding(top = 7.dp, end = 7.dp)
                                     .size(7.dp)
-                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                    .background(HermesPrimary, CircleShape)
                             )
                         }
                     }
 
                     // ── 5. Mic / Send (alternate in the same slot — like Telegram) ──
- // One gradient CTA (the ONE primary action): empty input → mic,
- // text/attachment present → send replaces it.
- Box(
- contentAlignment = Alignment.Center,
- modifier = Modifier
- .size(48.dp)
- .clip(CircleShape)
- .background(if (enabled) HermesGradient else Brush.linearGradient(listOf(Color.Gray, Color.Gray)))
- .clickable(enabled = enabled) {
- if (hasContent) {
- haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend()
- } else onVoice()
- }
- .semantics { contentDescription = if (hasContent) "Send" else "Voice input" }
- ) {
- Icon(
- imageVector = if (hasContent) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic,
- contentDescription = null,
- tint = MaterialTheme.colorScheme.onPrimary,
- modifier = Modifier.size(20.dp)
- )
- }
- }
- 
- // Bot commands sheet (icon-only pill opens it; search field filters)
+                    // Empty input → mic; text/attachment present → send replaces it.
+                    if (hasContent) {
+                        FilledIconButton(
+                            onClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend() },
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
+                            ),
+                            enabled = enabled
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = "Send",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    } else {
+                        FilledIconButton(
+                            onClick = onVoice,
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
+                            ),
+                            enabled = enabled
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Mic,
+                                contentDescription = "Voice input",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+            }
+
+            // Bot commands sheet (icon-only pill opens it; search field filters)
             if (commandsSheetOpen) {
                 ModalBottomSheet(
                     onDismissRequest = { commandsSheetOpen = false },
@@ -274,10 +308,10 @@ fun InputBar(
                         OutlinedTextField(
                             value = commandSearch,
                             onValueChange = { commandSearch = it },
-                            placeholder = { Text("Search commands", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            placeholder = { Text("Search commands", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
+                                    imageVector = Icons.Outlined.Search,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
@@ -287,7 +321,7 @@ fun InputBar(
                                 if (commandSearch.isNotEmpty()) {
                                     IconButton(onClick = { commandSearch = "" }) {
                                         Icon(
-                                            imageVector = Icons.Filled.Close,
+                                            imageVector = Icons.Outlined.Close,
                                             contentDescription = "Clear",
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -329,7 +363,7 @@ fun InputBar(
                                             "/" + cmd.name.lowercase(),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = HermesPrimary,
                                             modifier = Modifier.width(140.dp)
                                         )
                                         Text(
@@ -376,9 +410,9 @@ private fun WaveformIcon(
         0f
     }
 
-    // Always the violet→green Hermes mark gradient; only the bars move
+    // Always the violet→magenta mark from the design; only the bars move
     // when listening is active.
-    val brush = Brush.horizontalGradient(listOf(HermesViolet, HermesGreen))
+    val brush = Brush.horizontalGradient(listOf(HermesPrimary, HermesPrimary))
 
     Canvas(modifier) {
         val barCount = 7

@@ -23,61 +23,60 @@ import kotlinx.coroutines.flow.*
 fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = HermesSpacing.lg),
+            .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        val greeting = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            in 17..21 -> "Good evening"
-            else -> "Still up?"
-        }
+        // Push the text below the centered Hermes watermark (240dp tall,
+        // so its bottom edge sits ~124dp below screen center).
+        Spacer(modifier = Modifier.height(132.dp))
+
         Text(
-            text = greeting,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            text = "No messages here yet...",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
         Spacer(modifier = Modifier.height(HermesSpacing.sm))
         Text(
-            text = "Ask Hermes anything",
+            text = "Send a message or tap a suggestion below.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         )
 
         // Telegram-style suggestion chips — tap to ask instantly.
-        Spacer(modifier = Modifier.height(HermesSpacing.lg))
+        Spacer(modifier = Modifier.height(20.dp))
         val suggestions = listOf(
-            "What's on my Kanban board?",
-            "What jobs are scheduled?",
-            "Check disk space on my computer",
-            "Search the web for today's headlines"
+            "What can you do?",
+            "Plan my day",
+            "Explain like I'm 5",
+            "Summarize this article"
         )
- suggestions.forEach { suggestion ->
- SuggestionChip(
- onClick = { onSuggestion(suggestion) },
- label = suggestion,
- modifier = Modifier.fillMaxWidth(fraction = 0.9f)
- )
- Spacer(modifier = Modifier.height(HermesSpacing.sm))
- }
+        suggestions.chunked(2).forEach { rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
+                modifier = Modifier.padding(vertical = HermesSpacing.xs)
+            ) {
+                rowItems.forEach { suggestion ->
+                    SuggestionChip(onClick = { onSuggestion(suggestion) }, label = suggestion)
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SuggestionChip(onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
+private fun SuggestionChip(onClick: () -> Unit, label: String) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier
+        shape = MaterialTheme.shapes.large,
+        color = HermesPrimary.copy(alpha = 0.10f),
+        modifier = Modifier
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm)
+            color = HermesPrimary,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = HermesSpacing.sm)
         )
     }
 }

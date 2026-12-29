@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,51 +42,22 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(
             containerColor = when (toolCall.status) {
-                ToolCallStatus.RUNNING -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
-                ToolCallStatus.COMPLETED -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
-                ToolCallStatus.FAILED -> MaterialTheme.colorScheme.error.copy(alpha = 0.08f)
+                ToolCallStatus.RUNNING -> WarningAmber.copy(alpha = 0.12f)
+                ToolCallStatus.COMPLETED -> SuccessGreen.copy(alpha = 0.08f)
+                ToolCallStatus.FAILED -> ErrorRed.copy(alpha = 0.08f)
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.animateContentSize(tween(180)).padding(HermesSpacing.sm)) {
+        Column(modifier = Modifier.padding(10.dp)) {
             // Header row: icon + name + status
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Status icon
-                when (toolCall.status) {
-                    ToolCallStatus.RUNNING -> CircularProgressIndicator(
-                        modifier = Modifier.size(14.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                    ToolCallStatus.COMPLETED -> Icon(
-                        Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    ToolCallStatus.FAILED -> Icon(
-                        Icons.Filled.Error,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(HermesSpacing.xxs))
-                // Tool icon
+                Spacer(modifier = Modifier.width(6.dp))
+                // Sparkle = the AI did this; the adjacent tool name qualifies it.
                 Icon(
-                    imageVector = when (toolCall.name) {
-                        "terminal" -> Icons.Filled.Terminal
-                        "web_search", "web_extract" -> Icons.Filled.Language
-                        "read_file" -> Icons.Filled.Description
-                        "write_file" -> Icons.Filled.Edit
-                        "search_files" -> Icons.Filled.Search
-                        "patch" -> Icons.Filled.Build
-                        "execute_code" -> Icons.Filled.Code
-                        else -> Icons.Filled.Build
-                    },
+                    imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = HermesPrimary,
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(HermesSpacing.xs))
@@ -94,7 +68,27 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                // Status label
+                // Status glyph + text (never glyph alone).
+                when (toolCall.status) {
+                    ToolCallStatus.RUNNING -> CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = HermesPrimary
+                    )
+                    ToolCallStatus.COMPLETED -> Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = SuccessGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    ToolCallStatus.FAILED -> Icon(
+                        imageVector = Icons.Outlined.Error,
+                        contentDescription = null,
+                        tint = ErrorRed,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = buildString {
                         append(when (toolCall.status) {
@@ -106,9 +100,9 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when (toolCall.status) {
-                        ToolCallStatus.RUNNING -> MaterialTheme.colorScheme.tertiary
-                        ToolCallStatus.COMPLETED -> MaterialTheme.colorScheme.secondary
-                        ToolCallStatus.FAILED -> MaterialTheme.colorScheme.error
+                        ToolCallStatus.RUNNING -> HermesPrimary
+                        ToolCallStatus.COMPLETED -> SuccessGreen
+                        ToolCallStatus.FAILED -> ErrorRed
                     }
                 )
             }
@@ -134,7 +128,7 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     else toolCall.result!!.take(80) + if (toolCall.result!!.length > 80) "..." else "",
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = MaterialTheme.typography.labelLarge.fontSize,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = if (expanded) 20 else 3,
                     overflow = TextOverflow.Ellipsis
@@ -144,8 +138,8 @@ fun ToolCallCard(toolCall: ToolCallInfo) {
                     Text(
                         text = if (expanded) "▲ Show less" else "▼ Show more",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = MaterialTheme.typography.labelLarge.fontSize
+                        color = HermesPrimary,
+                        fontSize = 12.sp
                     )
                 }
             }

@@ -35,7 +35,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
             .fillMaxWidth()
             .padding(vertical = HermesSpacing.xs),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = if (darkTheme) TableBgDark else TableBgLight
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -50,7 +50,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                         .then(
                             if (rowIdx == 0) Modifier
                                 .background(
-                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    if (darkTheme) TableHeaderBgDark else TableHeaderBgLight,
                                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
                                 )
                             else Modifier
@@ -68,9 +68,9 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontWeight = if (rowIdx == 0) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (rowIdx == 0)
-                                        MaterialTheme.colorScheme.onSurface
+                                        (if (darkTheme) TableTextHeaderDark else TableTextHeaderLight)
                                     else
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        (if (darkTheme) TableTextBodyDark else TableTextBodyLight)
                                 ),
                                 maxLines = if (wide) 4 else 2,
                                 overflow = TextOverflow.Ellipsis
@@ -79,7 +79,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                         // Vertical divider (except last column)
                         if (colIdx < row.size - 1) {
                             VerticalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant,
+                                color = if (darkTheme) TableDividerDark else TableDividerLight,
                                 modifier = Modifier.height(HermesSpacing.xl)
                             )
                         }
@@ -89,7 +89,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                 // the last row.
                 if (rowIdx < tableRows.size - 1) {
                     HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = if (darkTheme) TableDividerDark else TableDividerLight,
                         thickness = 0.5.dp
                     )
                 }

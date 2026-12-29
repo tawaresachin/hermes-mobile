@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hermes.mobile.ui.theme.HermesPrimary
 
 /**
  * One settings slider: icon + label + value on top, hairline track with a dot
@@ -56,7 +57,7 @@ fun SettingsSlider(
                 color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.width(6.dp))
             Text(valueText, style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary)
+                color = HermesPrimary)
             if (trailing != null) {
                 Spacer(Modifier.weight(1f))
                 trailing()
@@ -69,13 +70,13 @@ fun SettingsSlider(
             steps = steps,
             modifier = Modifier.height(28.dp),
             colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
+                thumbColor = HermesPrimary,
+                activeTrackColor = HermesPrimary,
                 inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             ),
             track = { state ->
                 val inactive = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                val active = MaterialTheme.colorScheme.primary
+                val active = HermesPrimary
                 Canvas(Modifier.fillMaxWidth().height(28.dp)) {
                     val span = valueRange.endInclusive - valueRange.start
                     val frac = if (span <= 0f) 0f
@@ -95,7 +96,7 @@ fun SettingsSlider(
                         cornerRadius = CornerRadius(1.dp.toPx()))
                 }
             },
-            thumb = { Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
+            thumb = { Box(Modifier.size(12.dp).background(HermesPrimary, CircleShape)) },
         )
     }
 }

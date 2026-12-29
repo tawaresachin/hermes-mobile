@@ -42,11 +42,11 @@ fun ApprovalCard(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, ApprovalWarning.copy(alpha = 0.55f)),
     ) {
         Column(Modifier.padding(HermesSpacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("\u26a0\ufe0f", fontSize = MaterialTheme.typography.bodyMedium.fontSize)
+                Text("\u26a0\ufe0f", fontSize = 14.sp)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     "Needs your approval",
@@ -100,7 +100,7 @@ fun ApprovalCard(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (deny) MaterialTheme.colorScheme.error
-                                                     else MaterialTheme.colorScheme.primary),
+                                                     else HermesPrimary),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = HermesSpacing.sm),
                             ) {
                                 Text(

@@ -41,9 +41,7 @@ class TerminalControlBarTest {
         val node = composeRule.onNodeWithContentDescription(cd)
         node.assertIsDisplayed()
         val bounds = node.getBoundsInRoot()
-        // 1dp tolerance: Row rounds each child to whole pixels, so the last
- // child's right edge can land 1px past the bar's measured width.
- check(bounds.left >= bar.left - 1.dp && bounds.right <= bar.right + 1.dp) {
+        check(bounds.left >= bar.left && bounds.right <= bar.right) {
             "$cd is clipped: $bounds outside $bar"
         }
     }

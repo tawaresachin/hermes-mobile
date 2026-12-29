@@ -757,7 +757,7 @@ class WakeWordService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPi)
-            .addAction(R.drawable.hermes_notif_icon, "Stop", stopPi)
+            .addAction(R.drawable.ic_stop_circle, "Stop", stopPi)
             .build()
     }
 

@@ -1,5 +1,4 @@
 package com.hermes.mobile.ui.components
-import androidx.compose.material3.MaterialTheme
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
@@ -9,12 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.hermes.mobile.data.local.FavoriteKeys
 import com.hermes.mobile.data.local.ModelFavoritesStore
 import com.hermes.mobile.data.model.ModelInfo
+import com.hermes.mobile.ui.theme.HermesPrimary
+import com.hermes.mobile.ui.theme.SuccessGreen
+import com.hermes.mobile.ui.theme.WarningAmber
 
 private const val PICKER_PREFS = "hermes_model_picker"
 private const val KEY_ALL_MODELS = "all_models"
@@ -173,8 +173,8 @@ fun ModelPickerSheetWithContext(
                         .padding(start = HermesSpacing.xs)
                         .semantics { contentDescription = "All Models mode" },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        checkedThumbColor = HermesPrimary,
+                        checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
                     )
                 )
                 Spacer(modifier = Modifier.width(HermesSpacing.sm))
@@ -191,14 +191,14 @@ fun ModelPickerSheetWithContext(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search models…") },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null)
+                    Icon(Icons.Outlined.Search, contentDescription = null)
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                    focusedBorderColor = HermesPrimary.copy(alpha = 0.5f),
                     unfocusedBorderColor = Color.Transparent,
                 )
             )
@@ -231,7 +231,7 @@ fun ModelPickerSheetWithContext(
                                 Icon(
                                     Icons.Filled.Star,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = WarningAmber,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(HermesSpacing.sm))
@@ -239,7 +239,7 @@ fun ModelPickerSheetWithContext(
                                     text = "Favorites",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = HermesPrimary
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 // Read as "Favorites · N starred": the anchor
@@ -285,7 +285,7 @@ fun ModelPickerSheetWithContext(
                                                 text = provider.uppercase(),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = HermesPrimary
                                             )
                                             Spacer(Modifier.width(HermesSpacing.sm))
                                             Text(
@@ -333,7 +333,7 @@ private fun ModelPickerItem(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
         color = if (isCurrent)
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+            HermesPrimary.copy(alpha = 0.1f)
         else Color.Transparent
     ) {
         Row(
@@ -342,24 +342,6 @@ private fun ModelPickerItem(
                 .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (model.isVision) {
-                Icon(
-                    Icons.Filled.Visibility,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else if (model.isFree) {
-                Icon(
-                    Icons.Filled.LockOpen,
-                    contentDescription = "Free",
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else {
-                Box(modifier = Modifier.size(18.dp))
-            }
-            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = model.name,
@@ -380,22 +362,43 @@ private fun ModelPickerItem(
                 }
             }
 
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-                    contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
+            if (model.isVision) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = HermesPrimary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "Vision",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HermesPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
             }
 
             if (isCurrent) {
-                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = "Current",
-                    tint = MaterialTheme.colorScheme.primary,
+                    Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = HermesPrimary,
                     modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = "Selected",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HermesPrimary
+                )
+            }
+
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                    contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
+                    tint = if (isFavorite) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

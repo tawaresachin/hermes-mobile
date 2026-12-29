@@ -1,6 +1,7 @@
 package com.hermes.mobile.ui.components
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -117,35 +118,32 @@ class ModelPickerSheetTest {
 
     @Test
     fun allModelsModeChoicePersistsAcrossPickerReopen() {
- favoritesStore.clearAll()
- // setContent runs once per test, so simulate reopen by removing the
- // sheet from composition (remembered state dies, persisted pref
- // survives) and adding it back.
- val show = androidx.compose.runtime.mutableStateOf(true)
- composeRule.setContent {
- androidx.compose.material3.MaterialTheme {
- if (show.value) {
- ModelPickerSheetWithContext(
- context = context,
- availableModels = listOf(agnes, other),
- currentModel = "",
- modelsLoading = false,
- onSelect = { _, _, _ -> },
- onDismiss = { show.value = false },
- )
- }
- }
- }
- composeRule.onNodeWithContentDescription("All Models mode").performClick()
- composeRule.waitForIdle()
- composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+        favoritesStore.clearAll()
+        val open = mutableStateOf(true)
+        composeRule.setContent {
+            MaterialTheme {
+                if (open.value) {
+                    ModelPickerSheetWithContext(
+                        context = context,
+                        availableModels = listOf(agnes, other),
+                        currentModel = "",
+                        modelsLoading = false,
+                        onSelect = { _, _, _ -> },
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithContentDescription("All Models mode").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
 
- show.value = false // close
- composeRule.waitForIdle()
- show.value = true // reopen
- composeRule.waitForIdle()
- composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
- composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
- composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)
+        composeRule.runOnIdle { open.value = false }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { open.value = true }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+        composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
+        composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)
     }
 }

@@ -53,7 +53,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 if (expanded) {
                     IconButton(onClick = { viewModel.loadServerLists() },
                         modifier = Modifier.size(32.dp).minimumInteractiveComponentSize()) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Reload",
+                        Icon(Icons.Filled.RestartAlt, contentDescription = "Retry/refresh",
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -160,7 +160,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 uiState.skills.forEach { (n, d) ->
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                            tint = HermesPrimary.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(n, style = MaterialTheme.typography.bodySmall,

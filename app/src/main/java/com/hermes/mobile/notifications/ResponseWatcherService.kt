@@ -63,7 +63,7 @@ class ResponseWatcherService : Service() {
 
     private fun hermesPerson(): Person {
         val avatar: Bitmap? = try {
-            BitmapFactory.decodeResource(resources, R.drawable.hermes_notif_icon)
+            BitmapFactory.decodeResource(resources, R.drawable.hermes_logo_circle)
         } catch (_: Exception) { null }
         return Person.Builder()
             .setName("Hermes")
@@ -83,7 +83,7 @@ class ResponseWatcherService : Service() {
             return NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setLargeIcon(hermesAvatarBitmap())
-                .setColor(0xFF6D5DF6.toInt())
+                .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
                 .setContentText("Generating response…")
                 .setSubText(if (currentQuery.isNotBlank()) "Re: " + currentQuery.replace("\n", " ").take(60) + "…" else null)
@@ -97,7 +97,7 @@ class ResponseWatcherService : Service() {
 
     private fun hermesAvatarBitmap(): Bitmap? {
         return try {
-            BitmapFactory.decodeResource(resources, R.drawable.hermes_notif_icon)
+            BitmapFactory.decodeResource(resources, R.drawable.hermes_logo_circle)
         } catch (_: Exception) { null }
     }
 
@@ -193,7 +193,7 @@ class ResponseWatcherService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val avatar: Bitmap? = try {
-                BitmapFactory.decodeResource(context.resources, R.drawable.hermes_notif_icon)
+                BitmapFactory.decodeResource(context.resources, R.drawable.hermes_logo_circle)
             } catch (_: Exception) { null }
             val hermes = Person.Builder()
                 .setName("Hermes")
@@ -209,7 +209,7 @@ class ResponseWatcherService : Service() {
                 // the shade shows the real girl image, Telegram-contact style.
                 .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setLargeIcon(avatar)
-                .setColor(0xFF6D5DF6.toInt())
+                .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
                 .setContentText(text)
                 // Chat text must not surface over a secure lockscreen
@@ -269,7 +269,7 @@ class ResponseWatcherService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val avatar: Bitmap? = try {
-                BitmapFactory.decodeResource(context.resources, R.drawable.hermes_notif_icon)
+                BitmapFactory.decodeResource(context.resources, R.drawable.hermes_logo_circle)
             } catch (_: Exception) { null }
             // Buttons mirror the chat approval card (server's choice set, in order).
             // Android caps a notification at 3 actions — keep the FIRST three
