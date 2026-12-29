@@ -3,6 +3,7 @@ import com.hermes.mobile.ui.theme.HermesSpacing
 import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -50,6 +51,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -543,17 +546,50 @@ private fun HomeFeaturePills(
     onNavigateToTerminal: () -> Unit,
     onNavigateToKanban: () -> Unit
 ) {
-    androidx.compose.foundation.layout.FlowRow(
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = HermesSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
-        verticalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
+            .padding(top = HermesSpacing.md)
     ) {
-        HomeFeaturePill(Icons.Outlined.Mic, "Voice", onNavigateToVoice)
-        HomeFeaturePill(Icons.Outlined.History, "Sessions", onNavigateToSessions)
-        HomeFeaturePill(Icons.Outlined.Terminal, "Terminal", onNavigateToTerminal)
-        HomeFeaturePill(Icons.Outlined.ViewKanban, "Kanban", onNavigateToKanban)
+        // Header with expand/collapse toggle
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(vertical = HermesSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Features",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Icon(
+                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Expandable content
+        AnimatedVisibility(visible = expanded) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = HermesSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
+            ) {
+                HomeFeaturePill(Icons.Outlined.Mic, "Voice", onNavigateToVoice)
+                HomeFeaturePill(Icons.Outlined.History, "Sessions", onNavigateToSessions)
+                HomeFeaturePill(Icons.Outlined.Terminal, "Terminal", onNavigateToTerminal)
+                HomeFeaturePill(Icons.Outlined.ViewKanban, "Kanban", onNavigateToKanban)
+            }
+        }
     }
 }
 
