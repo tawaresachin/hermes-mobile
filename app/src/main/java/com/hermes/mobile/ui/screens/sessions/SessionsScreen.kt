@@ -648,7 +648,7 @@ private fun SessionsTopBar(
                     Icon(Icons.Filled.Search, contentDescription = "Search sessions")
                 }
                 // New chat — was hidden in the empty state only.
-                IconButton(onClick = onNewChat) {
+                FilledIconButton(onClick = onNewChat, colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
                     Icon(Icons.Filled.Add, contentDescription = "New chat")
                 }
             },
@@ -929,6 +929,15 @@ private fun SessionCard(
         if (session.title.isNullOrBlank()) "Untitled Session" else session.title!!
     }
 
+    val scheme = MaterialTheme.colorScheme
+    val avatarColors = listOf(
+        scheme.primaryContainer to scheme.onPrimaryContainer,
+        scheme.secondaryContainer to scheme.onSecondaryContainer,
+        scheme.tertiaryContainer to scheme.onTertiaryContainer,
+        scheme.surfaceVariant to scheme.onSurfaceVariant
+    )
+    val (avatarBg, avatarFg) = avatarColors[kotlin.math.abs(titleText.hashCode()) % avatarColors.size]
+
     val messagePreview = remember(session.messageCount) {
         when {
             session.messageCount <= 0 -> "No messages"
@@ -958,14 +967,14 @@ private fun SessionCard(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(avatarBg),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = titleText.take(1).uppercase(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = avatarFg
                 )
             }
 

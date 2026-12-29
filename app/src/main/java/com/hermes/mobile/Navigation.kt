@@ -2,6 +2,7 @@ package com.hermes.mobile
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -77,7 +78,7 @@ sealed class Screen(
     data object Terminal : Screen("terminal", "Terminal", Icons.Filled.Terminal)
 }
 
-val bottomNavScreens = listOf(Screen.Chat, Screen.Settings)
+val bottomNavScreens = listOf(Screen.Chat, Screen.Sessions, Screen.Kanban, Screen.Settings)
 
 // ═══════════════════════════════════════════════════════════
 // Main Navigation — NavHost + bottom bar
@@ -334,8 +335,13 @@ fun HermesBottomNavigationBar(
     currentDestination: androidx.navigation.NavDestination?,
     onNavigate: (Screen) -> Unit
 ) {
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
+    Column {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        )
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
@@ -365,6 +371,7 @@ fun HermesBottomNavigationBar(
                 )
             )
         }
+    }
     }
 }
 

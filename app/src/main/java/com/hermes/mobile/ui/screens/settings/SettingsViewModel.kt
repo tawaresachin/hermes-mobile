@@ -153,7 +153,8 @@ data class SettingsUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val errorDetail: String? = null,
     val isDarkTheme: Boolean = false,
-    val themeMode: String = "system", // "light" | "dark" | "system"
+    val themeMode: String = "dark", // "light" | "dark" | "system" (dark-first default)
+    val dynamicColor: Boolean = false,
     // Keep Computer Awake (platform-generic: works on any host OS)
     val keepAwake: Boolean = false,
     val awakeMechanism: String? = null,
@@ -368,7 +369,8 @@ class SettingsViewModel @Inject constructor(
         // Load dark theme
         val darkSaved = repository.hasDarkThemePreference()
 _uiState.update { it.copy(
-themeMode = if (!darkSaved) "system" else if (repository.isDarkTheme()) "dark" else "light",
+themeMode = repository.getThemeMode() ?: if (!darkSaved) "dark" else if (repository.isDarkTheme()) "dark" else "light",
+dynamicColor = repository.isDynamicColor(),
 isDarkTheme = if (darkSaved) repository.isDarkTheme() else it.isDarkTheme,
 ) }
         // Load usage stats
@@ -1185,7 +1187,13 @@ when (mode) {
 "dark" -> repository.saveDarkTheme(true)
 else -> repository.saveDarkTheme(false)
 }
+repository.saveThemeMode(mode)
 _uiState.update { it.copy(themeMode = mode) }
+}
+
+fun setDynamicColor(enabled: Boolean) {
+repository.saveDynamicColor(enabled)
+_uiState.update { it.copy(dynamicColor = enabled) }
 }
 
     /** Silent health check when Settings opens: keep the header honest without

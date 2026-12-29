@@ -45,7 +45,7 @@ fun ConnectionStatusBar(connectionStatus: ConnectionStatus) {
     }
 
     AnimatedVisibility(
-        visible = true,
+        visible = displayStatus != ConnectionStatus.CONNECTED,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut()
     ) {

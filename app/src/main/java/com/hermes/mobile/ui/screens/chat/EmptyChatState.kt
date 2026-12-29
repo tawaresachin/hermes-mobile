@@ -28,8 +28,14 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        val greeting = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            in 17..21 -> "Good evening"
+            else -> "Still up?"
+        }
         Text(
-            text = "Start a new conversation",
+            text = greeting,
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -43,31 +49,29 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
         // Telegram-style suggestion chips — tap to ask instantly.
         Spacer(modifier = Modifier.height(HermesSpacing.lg))
         val suggestions = listOf(
-            "What can you do?",
-            "Plan my day",
-            "Explain like I'm 5",
-            "Summarize this article"
+            "What's on my Kanban board?",
+            "What jobs are scheduled?",
+            "Check disk space on my computer",
+            "Search the web for today's headlines"
         )
-        suggestions.chunked(2).forEach { rowItems ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
-                modifier = Modifier.padding(vertical = HermesSpacing.xs)
-            ) {
-                rowItems.forEach { suggestion ->
-                    SuggestionChip(onClick = { onSuggestion(suggestion) }, label = suggestion)
-                }
-            }
-        }
+ suggestions.forEach { suggestion ->
+ SuggestionChip(
+ onClick = { onSuggestion(suggestion) },
+ label = suggestion,
+ modifier = Modifier.fillMaxWidth(fraction = 0.9f)
+ )
+ Spacer(modifier = Modifier.height(HermesSpacing.sm))
+ }
     }
 }
 
 @Composable
-private fun SuggestionChip(onClick: () -> Unit, label: String) {
+private fun SuggestionChip(onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
+        modifier = modifier
     ) {
         Text(
             text = label,

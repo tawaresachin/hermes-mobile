@@ -627,6 +627,16 @@ Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) M
 
             Spacer(modifier = Modifier.height(HermesSpacing.md))
 
+SettingsSection("Dynamic color") {
+    SettingsToggle(
+        icon = Icons.Filled.Palette,
+        title = "Match wallpaper colors",
+        subtitle = "Tint the app from your system palette (Android 12+)",
+        checked = uiState.dynamicColor,
+        onCheckedChange = { viewModel.setDynamicColor(it) },
+    )
+}
+
             // ─── Tools (destinations formerly on Home) ───
 SettingsSection("Tools") {
 TextButton(onClick = onNavigateToVoice) {

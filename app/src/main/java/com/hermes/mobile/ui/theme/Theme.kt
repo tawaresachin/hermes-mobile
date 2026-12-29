@@ -34,11 +34,11 @@ fun HermesMobileTheme(
         darkTheme -> HermesDarkScheme
         else -> HermesLightScheme
     }
-    // One shape system everywhere: 12dp small (chips/inputs), 16dp medium
+    // One shape system everywhere: 10dp small (chips/inputs), 20dp medium
     // (bubbles/cards), 28dp large (sheets). No per-screen radii.
     val shapes = Shapes(
-        small = RoundedCornerShape(12.dp),
-        medium = RoundedCornerShape(16.dp),
+        small = RoundedCornerShape(10.dp),
+        medium = RoundedCornerShape(20.dp),
         large = RoundedCornerShape(28.dp)
     )
     MaterialTheme(colorScheme = colorScheme, typography = HermesTypography, shapes = shapes, content = content)

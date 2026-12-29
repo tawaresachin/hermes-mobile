@@ -118,7 +118,7 @@ fun MessageBubble(
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val hapticCtx = androidx.compose.ui.platform.LocalContext.current
     val bubbleColor = if (isUser) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MaterialTheme.colorScheme.primaryContainer
     } else {
         Color.Transparent
     }
@@ -322,7 +322,6 @@ fun MessageBubble(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 3.dp, end = 3.dp)
-                        .size(18.dp)
                         .minimumInteractiveComponentSize()
                 ) {
                     Box(contentAlignment = Alignment.Center,
@@ -573,7 +572,7 @@ fun MessageBubble(
                                 Spacer(modifier = Modifier.width(HermesSpacing.xs))
                             }
                             Text(
-                                text = formatTime(message.timestamp),
+                                text = remember(message.timestamp) { formatTime(message.timestamp) },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -639,7 +638,7 @@ fun FullWidthTableOverlay(
     modifier: Modifier = Modifier
 ) {
     if (isStreaming || message.role == MessageRole.USER) return
-    val table = parseTablesOf(displayContent) ?: return
+    val table = remember(displayContent) { parseTablesOf(displayContent) } ?: return
     // EVERY table in the message renders (the first parser silently left a
     // second table as raw pipe text); prose is handled by the bubble itself.
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = HermesSpacing.sm)) {
@@ -657,7 +656,7 @@ fun FullWidthTableOverlay(
  * the bubble keeps the prose between/around them.
  */
 private fun parseTablesOf(text: String): TableParse? =
-    com.hermes.mobile.ui.markdown.parseTables(text)
+    if ('|' !in text && '│' !in text) null else com.hermes.mobile.ui.markdown.parseTables(text)
 
 
 

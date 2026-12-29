@@ -537,10 +537,14 @@ class HermesRepository @Inject constructor(
             val serverMsgs = apiService.fetchSessionMessages(sessionId) ?: return false
             val tail = serverMsgs.lastOrNull() ?: return false
             if (tail.optString("role") != "assistant") return false
+            // Server timestamps are epoch SECONDS — convert, never read as ms.
+            val tsSec = tail.optDouble("timestamp", 0.0)
+            val tsMs = if (tsSec > 1_000_000_000.0) (tsSec * 1000).toLong()
+            else System.currentTimeMillis()
             return applyServerResponse(
                 sessionId,
                 tail.optString("content"),
-                tail.optLong("timestamp", 0L),
+                tsMs,
                 tail.optString("attachment_url", ""),
                 tail.optString("attachment_type", "")
             )
@@ -942,6 +946,11 @@ class HermesRepository @Inject constructor(
 fun clearDarkThemePreference() {
     prefs().edit().remove("dark_theme").apply()
 }
+
+fun saveThemeMode(mode: String) { prefs().edit().putString("theme_mode", mode).apply() }
+fun getThemeMode(): String? = prefs().getString("theme_mode", null)
+fun saveDynamicColor(enabled: Boolean) { prefs().edit().putBoolean("dynamic_color", enabled).apply() }
+fun isDynamicColor(): Boolean = prefs().getBoolean("dynamic_color", false)
 
     /** Expose SharedPreferences for reactive observation. */
     fun prefs(): android.content.SharedPreferences = apiService.prefs()

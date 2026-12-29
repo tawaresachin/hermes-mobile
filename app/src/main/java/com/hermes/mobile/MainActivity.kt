@@ -38,7 +38,9 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_WAKE, false)) consumeWakeIntent()
         setContent {
             // Read saved dark theme preference (initial + reactive via listener)
-            var isDarkTheme by remember {
+var themeMode by remember { mutableStateOf(repository.getThemeMode()) }
+            var dynamicColorEnabled by remember { mutableStateOf(repository.isDynamicColor()) }
+                        var isDarkTheme by remember {
                 mutableStateOf<Boolean?>(
                     if (repository.hasDarkThemePreference()) repository.isDarkTheme()
                     else null
@@ -49,6 +51,8 @@ class MainActivity : ComponentActivity() {
             val prefs = repository.prefs()
             DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+                    if (key == "theme_mode") { themeMode = sp.getString(key, null) }
+                    if (key == "dynamic_color") { dynamicColorEnabled = sp.getBoolean(key, false) }
                     if (key == "dark_theme") {
                         isDarkTheme = sp.contains(key).let { if (it) sp.getBoolean(key, false) else null }
                     }
@@ -57,7 +61,15 @@ class MainActivity : ComponentActivity() {
                 onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
             }
 
-            val actualDark = isDarkTheme ?: isSystemInDarkTheme()
+            // Dark-first: no saved preference → dark (AI-app default).
+// A saved light/dark choice always wins.
+val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+            val actualDark = when (themeMode) {
+                "light" -> false
+                "system" -> systemDark
+                "dark" -> true
+                else -> isDarkTheme ?: systemDark
+            }
             // Direct-API posture: a saved base URL + API key IS the session.
             // Reactive: flips true right after Test saves.
             var apiPaired by remember {
@@ -80,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 prefs.registerOnSharedPreferenceChangeListener(cfgListener)
                 onDispose { prefs.unregisterOnSharedPreferenceChangeListener(cfgListener) }
             }
-            HermesMobileTheme(darkTheme = actualDark) {
+            HermesMobileTheme(darkTheme = actualDark, dynamicColor = dynamicColorEnabled) {
                 MainNavigation(
                     isLoggedIn = apiPaired,
                     initialSessionId = deepLinkSession,

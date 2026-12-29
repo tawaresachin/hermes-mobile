@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.*
 // Input bar
 // ═══════════════════════════════════════════════════════════════
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun InputBar(
     inputText: String,
@@ -51,18 +51,14 @@ fun InputBar(
     onToggleHandsFree: () -> Unit = {},
     wakeArmed: Boolean = false,
     onToggleWake: () -> Unit = {},
-    onEmoji: (String) -> Unit,
     onAttach: () -> Unit,
     pendingAttachments: List<PendingAttachment>,
     onRemoveAttachment: (PendingAttachment) -> Unit,
     onMarkup: (() -> Unit)? = null,
     isStreaming: Boolean,
-    showEmojiPicker: Boolean,
-    onToggleEmojiPicker: () -> Unit,
     enabled: Boolean,
     serverCommands: List<ServerCommand> = emptyList()
 ) {
-    // shortcut: emoji params kept so the ChatScreen call site stays untouched; drop them with EmojiPickerGrid when next touched.
  val haptics = LocalHapticFeedback.current
     // ── Slash command state ──
     var commandsSheetOpen by remember { mutableStateOf(false) }
@@ -229,45 +225,31 @@ fun InputBar(
                     }
 
                     // ── 5. Mic / Send (alternate in the same slot — like Telegram) ──
-                    // Empty input → mic; text/attachment present → send replaces it.
-                    if (hasContent) {
-                        FilledIconButton(
-                            onClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend() },
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            enabled = enabled
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Send",
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    } else {
-                        FilledIconButton(
-                            onClick = onVoice,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            enabled = enabled
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Mic,
-                                contentDescription = "Voice input",
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-            }
-
-            // Bot commands sheet (icon-only pill opens it; search field filters)
+ // One gradient CTA (the ONE primary action): empty input → mic,
+ // text/attachment present → send replaces it.
+ Box(
+ contentAlignment = Alignment.Center,
+ modifier = Modifier
+ .size(48.dp)
+ .clip(CircleShape)
+ .background(if (enabled) HermesGradient else Brush.linearGradient(listOf(Color.Gray, Color.Gray)))
+ .clickable(enabled = enabled) {
+ if (hasContent) {
+ haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend()
+ } else onVoice()
+ }
+ .semantics { contentDescription = if (hasContent) "Send" else "Voice input" }
+ ) {
+ Icon(
+ imageVector = if (hasContent) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic,
+ contentDescription = null,
+ tint = MaterialTheme.colorScheme.onPrimary,
+ modifier = Modifier.size(20.dp)
+ )
+ }
+ }
+ 
+ // Bot commands sheet (icon-only pill opens it; search field filters)
             if (commandsSheetOpen) {
                 ModalBottomSheet(
                     onDismissRequest = { commandsSheetOpen = false },

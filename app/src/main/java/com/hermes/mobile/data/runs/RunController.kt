@@ -720,8 +720,11 @@ class RunController @Inject constructor(
                 LiveTurn(sid, runId, placeholder.id, userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty()),
                 content, 0, 0, null)
         } else {
-            try { messageDao.deleteMessage(placeholder.id) }
+            // No final answer in the transcript: keep a visible FAILED row
+            // (retry affordance) instead of silently erasing the turn.
+            try { messageDao.updateMessageStatus(placeholder.id, MessageStatus.FAILED) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+            admitErrors[sid] = "Run finished without a response — tap retry."
         }
     }
 }

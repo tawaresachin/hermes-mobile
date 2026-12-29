@@ -117,15 +117,35 @@ class ModelPickerSheetTest {
 
     @Test
     fun allModelsModeChoicePersistsAcrossPickerReopen() {
-        favoritesStore.clearAll()
-        render()
-        composeRule.onNodeWithContentDescription("All Models mode").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+ favoritesStore.clearAll()
+ // setContent runs once per test, so simulate reopen by removing the
+ // sheet from composition (remembered state dies, persisted pref
+ // survives) and adding it back.
+ val show = androidx.compose.runtime.mutableStateOf(true)
+ composeRule.setContent {
+ androidx.compose.material3.MaterialTheme {
+ if (show.value) {
+ ModelPickerSheetWithContext(
+ context = context,
+ availableModels = listOf(agnes, other),
+ currentModel = "",
+ modelsLoading = false,
+ onSelect = { _, _, _ -> },
+ onDismiss = { show.value = false },
+ )
+ }
+ }
+ }
+ composeRule.onNodeWithContentDescription("All Models mode").performClick()
+ composeRule.waitForIdle()
+ composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
 
-        render() // simulates closing and reopening the sheet
-        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
-        composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
-        composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)
+ show.value = false // close
+ composeRule.waitForIdle()
+ show.value = true // reopen
+ composeRule.waitForIdle()
+ composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+ composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
+ composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)
     }
 }

@@ -65,24 +65,22 @@ android {
             )
         }
         debug {
-            // R8 on debug too: the debug build is what gets sideloaded during
-            // development, and without minify it ships ~8MB of dead dex (all
-            // 2000+ material icons, unused deps). NOTE: debug is signed with the
-            // Android DEBUG key, not the release key — it will not install over
-            // a release-signed install (and vice versa).
+            // Minify OFF for debug: instrumented tests run against this exact
+            // APK and its classloader, and R8-minifying debug breaks them at
+            // the ABI level (verified: kotlin.LazyKt stripped from the test
+            // APK; kotlinx.coroutines + compose-ui members obfuscated in the
+            // app APK -> NoSuchMethodError/NoClassDefFoundError, 0-9 tests
+            // passing). Release stays minified, which is what ships.
+            // Cost: sideloaded dev APKs carry ~8MB of dead dex (all 2000+
+            // material icons, unused deps).
+            // NOTE: debug is signed with the Android DEBUG key, not the
+            // release key — it will not install over a release-signed
+            // install (and vice versa).
             // NOTE: isShrinkResources stays OFF here — with it on, AGP pads
             // the APK with a ~15MB zero hole (zipalign/page-align artifact),
             // making the file BIGGER than before.
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             isShrinkResources = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            // The androidTest APK is minified with its own rule set; without
-            // this the errorprone annotations pulled in transitively fail R8
-            // with "Missing class javax.lang.model.element.Modifier".
-            testProguardFiles("proguard-rules.pro")
         }
     }
 

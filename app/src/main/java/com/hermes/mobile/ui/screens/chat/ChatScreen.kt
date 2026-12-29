@@ -177,12 +177,6 @@ class ChatViewModel @Inject constructor(
     private val _selectedModelProvider = MutableStateFlow("")
     val selectedModelProvider: StateFlow<String> = _selectedModelProvider.asStateFlow()
 
-    // ── Emoji picker ──
-    var showEmojiPicker = MutableStateFlow(false)
-        private set
-
-    fun toggleEmojiPicker() { showEmojiPicker.value = !showEmojiPicker.value }
-    fun hideEmojiPicker() { showEmojiPicker.value = false }
 
     // ── Error state ──
     private val _errorMessage = MutableStateFlow<String?>(null)
@@ -1549,7 +1543,6 @@ fun ChatScreen(
     val errorMessage by vm.errorMessage.collectAsState()
     val chatHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val sessionIdState by vm.sessionId.collectAsState()
-    val showEmojiPicker by vm.showEmojiPicker.collectAsState()
     val currentModel by vm.currentModel.collectAsState()
     val availableModels by vm.availableModels.collectAsState()
     val modelsLoading by vm.modelsLoading.collectAsState()
@@ -1659,7 +1652,6 @@ fun ChatScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris != null) {
-            vm.hideEmojiPicker()
             scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 val cr = context.contentResolver
                 for (uri in uris) {
@@ -1694,7 +1686,6 @@ fun ChatScreen(
         if (ok) {
             val uri = cameraPhotoUri
             if (uri != null) {
-                vm.hideEmojiPicker()
                 scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                     addPendingAttachment(PendingAttachment(
                         uri = uri,
@@ -1969,11 +1960,20 @@ fun ChatScreen(
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        // Single status line: streaming note > provider note > model name
+                        // Single status line: streaming note > provider/model + token usage
+                        val headerStreaming = isStreaming && (streamingContent?.isBlank() == true)
+                        val headerTokens = if (contextUsed > 0L && contextTotal > 0L) {
+                            "${meterFmt(contextUsed)} / ${meterFmt(contextTotal)} tokens"
+                        } else null
                         Text(
                             text = when {
-                                isStreaming && (streamingContent?.isBlank() == true) ->
+                                headerStreaming ->
                                     turnStatusNote?.takeIf { it.isNotBlank() } ?: ThinkingSubtitle()
+                                headerTokens != null -> listOfNotNull(
+                                    selectedModelProvider.takeIf { it.isNotBlank() }?.let { "via $it" }
+                                        ?: selectedModelName.takeIf { it.isNotBlank() },
+                                    headerTokens
+                                ).joinToString(" · ")
                                 selectedModelProvider.isNotBlank() -> "via $selectedModelProvider"
                                 else -> selectedModelName
                             },
@@ -1982,14 +1982,6 @@ fun ChatScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        // Token usage line (inside the chip, hides when unknown)
-                        if (contextUsed > 0L && contextTotal > 0L) {
-                            Text(
-                                text = "${meterFmt(contextUsed)} / ${meterFmt(contextTotal)} tokens",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                     Spacer(modifier = Modifier.width(HermesSpacing.xs))
                     Icon(
@@ -2666,17 +2658,11 @@ fun ChatScreen(
                     micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             },
-            onEmoji = { emoji ->
-                inputText += emoji
-                vm.hideEmojiPicker()
-            },
             onAttach = { showAttachSheet = true },
             pendingAttachments = pendingAttachments,
             onRemoveAttachment = { attachment -> pendingAttachments = pendingAttachments.filter { it != attachment } },
             onMarkup = { pendingAttachments.firstOrNull()?.let { markupTarget = it } },
             isStreaming = isStreaming,
-            showEmojiPicker = showEmojiPicker,
-            onToggleEmojiPicker = { vm.toggleEmojiPicker() },
             enabled = sessionIdState != null,
             serverCommands = serverCommands
         )

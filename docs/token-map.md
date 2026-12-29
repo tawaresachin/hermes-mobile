@@ -1,6 +1,6 @@
 # Token map — old → new
 
-One scheme, role-named (`ui/theme/Color.kt`): primary (indigo) = brand/user/accent,
+One scheme, role-named (`ui/theme/Color.kt`): primary (violet) = brand/user/accent,
 secondary (green) = success/done, tertiary (amber) = running/warning, error = failed.
 
 | Old token | New role |
@@ -19,7 +19,7 @@ secondary (green) = success/done, tertiary (amber) = running/warning, error = fa
 
 | Role | Light | Dark | Carries |
 |---|---|---|---|
-| primary | `#4338CA` | `#818CF8` | brand text, links, user bubble |
+| primary | `#6D28D9` | `#A78BFA` | brand text, links, user bubble |
 | onPrimary | `#FFFFFF` | `#1E1B4B` | text on primary |
 | secondary | `#2E7D32` | `#81C784` | success/done text, icons |
 | tertiary | `#8A5A00` | `#F2B544` | running/warning text, icons |
