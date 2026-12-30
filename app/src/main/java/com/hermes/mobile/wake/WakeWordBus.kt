@@ -35,6 +35,10 @@ object WakeWordBus {
     private val _chatWakes = MutableStateFlow(0L)
     val chatWakes: StateFlow<Long> = _chatWakes.asStateFlow()
 
+    /** One-shot hand-off from the global coordinator to VoiceScreen. */
+    private val _voiceWakes = MutableStateFlow(0L)
+    val voiceWakes: StateFlow<Long> = _voiceWakes.asStateFlow()
+
     /** Live capture facts for the DEBUG-only panel. */
     private val _diagnostics = MutableStateFlow(WakeDiagnostics())
     val diagnostics: StateFlow<WakeDiagnostics> = _diagnostics.asStateFlow()
@@ -53,4 +57,8 @@ object WakeWordBus {
     fun emitChatWake() { _chatWakes.value += 1 }
 
     fun consumeChatWake() { _chatWakes.value = 0L }
+
+    fun emitVoiceWake() { _voiceWakes.value += 1 }
+
+    fun consumeVoiceWake() { _voiceWakes.value = 0L }
 }

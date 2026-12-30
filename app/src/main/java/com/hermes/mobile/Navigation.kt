@@ -109,12 +109,15 @@ fun MainNavigation(
     val context = LocalContext.current
     val wakeCoordinator = remember { WakeCoordinator() }
 
-    // Report which surface can consume a wake right now. Chat consumes it
-    // in place; every other screen hands it to the coordinator.
+    // Report which surface can consume a wake right now. Chat and Voice
+    // consume it in place; every other screen hands it to the coordinator.
     LaunchedEffect(currentDestination?.route) {
         wakeCoordinator.onSurfaceChanged(
-            if (currentDestination?.route == Screen.Chat.route) WakeSurface.Chat
-            else WakeSurface.Elsewhere
+            when (currentDestination?.route) {
+                Screen.Chat.route -> WakeSurface.Chat
+                Screen.Voice.route -> WakeSurface.Voice
+                else -> WakeSurface.Elsewhere
+            }
         )
     }
 
@@ -126,6 +129,7 @@ fun MainNavigation(
         when (wakeCoordinator.decide(WakeWordPrefs.isEnabled(context), AppForeground.isForeground)) {
             WakeDisposition.Ignore -> Unit
             WakeDisposition.HandleInChat -> WakeWordBus.emitChatWake()
+            WakeDisposition.HandleInVoice -> WakeWordBus.emitVoiceWake()
             WakeDisposition.OpenChat -> {
                 WakeWordBus.emitChatWake()
                 openChat(navController, null)
