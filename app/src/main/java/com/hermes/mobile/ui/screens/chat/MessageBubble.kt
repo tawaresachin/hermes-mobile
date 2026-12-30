@@ -40,6 +40,7 @@ import com.hermes.mobile.ui.theme.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlin.math.abs
+import androidx.compose.ui.semantics.Role
 
 /** Format timestamp as HH:MM for display under bubbles. */
 private fun formatTime(timestamp: Long): String {
@@ -78,7 +79,8 @@ private fun StatusTick(status: MessageStatus, tint: Color, onRetry: (() -> Unit)
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(MaterialTheme.shapes.small)
-                .clickable(enabled = onRetry != null) { onRetry?.invoke() }
+                .clickable(enabled = onRetry != null, onClickLabel = "Retry", role = Role.Button) { onRetry?.invoke() }
+                .minimumInteractiveComponentSize()
                 .padding(horizontal = 4.dp, vertical = 2.dp)
         ) {
             Icon(
@@ -89,7 +91,7 @@ private fun StatusTick(status: MessageStatus, tint: Color, onRetry: (() -> Unit)
             )
             Spacer(Modifier.width(3.dp))
             Text(
-                text = "Tap to retry",
+                text = if (onRetry != null) "Tap to retry" else "Failed to send",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -505,7 +507,7 @@ fun MessageBubble(
                     // finished user messages (clock → ✓ → blue ✓✓ / red !).
                     // Legacy rows (pre-status column) default to READ —
                     // past messages were all read, never single-tick.
-                    if (isUser && !isStreaming && displayContent.isNotBlank()) {
+                    if (isUser && !isStreaming && (displayContent.isNotBlank() || !message.attachmentUrl.isNullOrBlank())) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

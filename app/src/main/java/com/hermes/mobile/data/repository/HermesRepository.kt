@@ -318,7 +318,7 @@ class HermesRepository @Inject constructor(
                     id = localId,
                     title = newTitle,
                     createdAt = minOf(existing?.createdAt ?: createdAt, createdAt),
-                    updatedAt = maxOf(existing?.updatedAt ?: 0L, updatedAt),
+                    updatedAt = updatedAt,
                     messageCount = maxOf(s.messageCount, 0),
                     // Server-backed sessions: the archive flag round-trips
                     // through PATCH, so server truth wins (un-archive works).

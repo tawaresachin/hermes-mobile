@@ -137,6 +137,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 // ─── UI State ───
 
@@ -545,7 +548,7 @@ internal fun HomeFeaturePills(
     onNavigateToTerminal: () -> Unit,
     onNavigateToKanban: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.md)) {
         // Header with expand/collapse toggle
@@ -553,6 +556,7 @@ internal fun HomeFeaturePills(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = !expanded }
+                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .padding(vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {

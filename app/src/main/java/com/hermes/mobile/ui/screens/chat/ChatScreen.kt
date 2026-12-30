@@ -837,25 +837,41 @@ class ChatViewModel @Inject constructor(
     /** In-place retry: flip the FAILED row back to SENDING and re-run its
      *  turn on the SAME row (no duplicate user bubble). While another turn
      *  streams, the retry queues behind it like any queued message.
-     *  shortcut: retry keeps the uploaded attachment URL; the local file
-     *  path is not stored on Message, so a path-only attachment retries
-     *  by URL. Upgrade: persist attachmentPath on Message. */
+     *  shortcut: retry re-sends by uploaded URL when present,
+     *  else by the local attachmentPath persisted on Message (DB v9).
+     *  If both are blank the guard above rejects the retry. */
     fun retryMessage(msgId: Long) {
         val sid = _sessionId.value ?: return
         val msg = _messages.value.firstOrNull { it.id == msgId } ?: return
-        if (msg.status != MessageStatus.FAILED || msg.content.isBlank()) return
+        // The tick is transient state: only a genuinely FAILED row retries. An
+        // attachment-only message (blank content) is retryable too — its
+        // attachmentUrl/attachmentType carry the payload.
+        if (msg.status != MessageStatus.FAILED ||
+            (msg.content.isBlank() && msg.attachmentUrl.isNullOrBlank())) return
         val model = _currentModel.value
         val provider = providerFor(model)
         val reply = msg.replyToText?.let { Message(sessionId = sid, role = MessageRole.USER, content = it) }
         // Flip locally at once so a double-tap cannot enqueue twice.
         _messages.value = _messages.value.map { if (it.id == msgId) it.copy(status = MessageStatus.SENDING) else it }
         viewModelScope.launch {
-            try { repository.markMessageSending(msgId) } catch (_: Exception) { }
+            try { repository.markMessageSending(msgId) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.w("HermesChat", "retry: markMessageSending($msgId) failed", e) }
+            // Re-resolve a skill invocation exactly like the first send: the
+            // bubble stores the friendly "/skill …" text, but the agent must
+            // receive the expanded prompt. Without this the retry re-sends the
+            // literal command text instead of the skill's invocation prompt.
+            val wire = if (msg.content.trim().startsWith("/")) {
+                val parts = msg.content.trim().removePrefix("/").trim().split(Regex("\\s+"), limit = 2)
+                val cmd = parts.firstOrNull().orEmpty().lowercase()
+                val arg = if (parts.size > 1) parts[1].trim() else ""
+                repository.resolveSkillCommand("/$cmd", arg) ?: msg.content
+            } else msg.content
             if (_isStreaming.value) {
-                pendingQueue.addLast(QueuedMessage(msg.content, msg.attachmentUrl, msg.attachmentType, reply, msgId))
+                pendingQueue.addLast(QueuedMessage(wire, msg.attachmentUrl, msg.attachmentType, reply, msgId, msg.attachmentPath.orEmpty()))
                 _queuedIds.value = _queuedIds.value + msgId
             } else {
-                startTurn(sid, msg.content, msg.attachmentUrl, msg.attachmentType, reply, msgId, model, provider, "")
+                startTurn(sid, wire, msg.attachmentUrl, msg.attachmentType, reply, msgId, model, provider, msg.attachmentPath.orEmpty())
             }
         }
     }
@@ -867,12 +883,26 @@ class ChatViewModel @Inject constructor(
     fun stopStreaming() {
         val sid = _sessionId.value ?: return
         repository.runController.stop(sid)
+        // The operator chose to stop, not to batch-send: the queued messages
+        // never reach the server, so tick them FAILED and persist it — clear()
+        // alone left them stuck on the SENDING tick across resume.
+        val queued = pendingQueue.mapNotNull { it.userMsgId }
         pendingQueue.clear()
         _queuedIds.value = emptySet()
         if (repository.runController.liveTurn(sid) == null) {
             _isStreaming.value = false
             _streamingContent.value = ""
             _toolCalls.value = emptyList()
+        }
+        if (queued.isNotEmpty()) {
+            viewModelScope.launch {
+                try {
+                    queued.forEach { repository.markMessageFailed(it) }
+                    _messages.value = repository.resumeSession(sid)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) { }
+            }
         }
     }
 
@@ -2301,7 +2331,8 @@ fun ChatScreen(
                                     showImageViewer = url
                                 },
                                 // In-place retry: the VM flips this row FAILED -> SENDING and re-runs its turn (no duplicate bubble).
-                                onRetry = if (message.status == MessageStatus.FAILED && message.content.isNotBlank()) {
+                                // An attachment-only message (blank content) is retryable too - its attachmentUrl carries the payload.
+                                onRetry = if (message.status == MessageStatus.FAILED && (message.content.isNotBlank() || !message.attachmentUrl.isNullOrBlank())) {
                                     { vm.retryMessage(message.id) }
                                 } else null,
                                 onStop = if (

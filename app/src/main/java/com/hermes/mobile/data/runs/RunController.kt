@@ -28,6 +28,7 @@ import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.util.Log
 
 /**
  * Durable per-session turn engine on the gateway's /v1/runs API.
@@ -61,6 +62,7 @@ class RunController @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     companion object {
+        private const val TAG = "RunController"
         private const val POLL_INTERVAL_MS = 3_000L
         private const val POLL_MAX_INTERVAL_MS = 30_000L
         private const val SLOW_POLL_INTERVAL_MS = 10_000L
@@ -202,6 +204,13 @@ class RunController @Inject constructor(
         // what the bubble shows. Null displayText = show the query verbatim.
         displayText: String? = null,
     ) {
+        // A turn already live for this session means a double-tap send/retry
+        // race. The queue drain only fires after the turn settles, so it
+        // never hits this guard.
+        if (_turns.value.containsKey(sessionId)) {
+            onAdmitError("Already sending…")
+            return
+        }
         scope.launch {
             // A new attempt invalidates the previous failure for this session.
             admitErrors.remove(sessionId)
@@ -213,10 +222,10 @@ class RunController @Inject constructor(
             try {
                 // 1. Local rows first — instant feedback, survives everything.
                 if (uid == null) {
-                    uid = insertUserRow(sessionId, displayText ?: query, attachmentUrl, attachType, replyTo)
+                    uid = insertUserRow(sessionId, displayText ?: query, attachmentUrl, attachType, replyTo, attachmentPath)
                 } else {
                     try { messageDao.updateMessageStatus(uid, MessageStatus.SENT) }
-                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "startTurn: flip user row to SENT failed", e) }
                 }
                 placeholder = messageDao.insertMessage(
                     Message(sessionId = sessionId, role = MessageRole.ASSISTANT,
@@ -243,10 +252,10 @@ class RunController @Inject constructor(
             } catch (e: Exception) {
                 // Admission/setup failed — no server work exists. Clean the ghost.
                 placeholder?.let { pid ->
-                    try { messageDao.deleteMessage(pid) } catch (_: Exception) { }
+                    try { messageDao.deleteMessage(pid) } catch (e: Exception) { Log.w(TAG, "delete ghost placeholder failed", e) }
                 }
                 uid?.let { id ->
-                    try { messageDao.updateMessageStatus(id, MessageStatus.FAILED) } catch (_: Exception) { }
+                    try { messageDao.updateMessageStatus(id, MessageStatus.FAILED) } catch (e: Exception) { Log.w(TAG, "mark message FAILED failed", e) }
                 }
                 val reason = e.message ?: "Could not reach the server."
                 admitErrors[sessionId] = reason
@@ -270,20 +279,21 @@ class RunController @Inject constructor(
     }
 
     private suspend fun insertUserRow(
-        sessionId: String, query: String, attachmentUrl: String, attachType: String, replyTo: String?
+        sessionId: String, query: String, attachmentUrl: String, attachType: String, replyTo: String?, attachmentPath: String = ""
     ): Long {
         val id = messageDao.insertMessage(
             Message(
                 sessionId = sessionId, role = MessageRole.USER, content = query,
                 attachmentUrl = attachmentUrl.ifBlank { null },
                 attachmentType = attachType.ifBlank { null },
+                attachmentPath = attachmentPath.ifBlank { null },
                 replyToText = replyTo?.take(300),
                 status = MessageStatus.SENDING,
             )
         )
         sessionDao.incrementMessageCount(sessionId)
         try { messageDao.updateMessageStatus(id, MessageStatus.SENT) }
-        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "insertUserRow: mark SENT failed", e) }
         return id
     }
 
@@ -713,7 +723,12 @@ class RunController @Inject constructor(
         val placeholder = messageDao.getMessagesOnce(sid).lastOrNull { it.role == MessageRole.ASSISTANT && it.isStreaming }
             ?: return
         val serverId = api.serverIdFor(sid)?.takeIf { it.isNotBlank() } ?: sid
-        val tail = api.fetchSessionMessages(serverId)?.lastOrNull { it.optString("role") == "assistant" }
+        // Only a reply persisted at/after THIS run's placeholder belongs to
+        // this turn. An unbounded "last assistant" fetch would settle the run
+        // with the PREVIOUS turn's answer whenever this run never persisted one
+        // (process death mid-run), writing a stale reply into the wrong bubble.
+        val msgs = api.fetchSessionMessages(serverId).orEmpty()
+        val tail = latestFinalAssistantSince(msgs, placeholder.timestamp)
         val content = tail?.optString("content", "").orEmpty()
         if (content.isNotBlank()) {
             finalizeTurn(
@@ -723,7 +738,7 @@ class RunController @Inject constructor(
             // No final answer in the transcript: keep a visible FAILED row
             // (retry affordance) instead of silently erasing the turn.
             try { messageDao.updateMessageStatus(placeholder.id, MessageStatus.FAILED) }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "recoverFromTranscript: mark FAILED failed", e) }
             admitErrors[sid] = "Run finished without a response — tap retry."
         }
     }
