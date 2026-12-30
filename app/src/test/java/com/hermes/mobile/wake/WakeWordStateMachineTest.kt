@@ -39,11 +39,13 @@ class WakeWordStateMachineTest {
     }
 
     @Test
-    fun `cooldown suppresses a second fire inside two seconds`() {
+    fun `cooldown suppresses a second fire inside the cooldown window`() {
         val sm = WakeWordStateMachine()
         assertTrue(over(sm, 3)) // fires at t=200
         assertFalse(over(sm, 3, 300L)) // t=300..500, still inside cooldown
-        assertTrue(over(sm, 3, 2_200L)) // t=2200..2400, cooldown elapsed
+        assertTrue(
+            over(sm, 3, WakeWordStateMachine.DEFAULT_COOLDOWN_MS)
+        ) // just past the cooldown, can fire again
     }
 
     @Test

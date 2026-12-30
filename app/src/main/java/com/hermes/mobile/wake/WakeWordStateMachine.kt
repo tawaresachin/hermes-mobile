@@ -16,7 +16,9 @@ class WakeWordStateMachine(
     companion object {
         const val DEFAULT_SENSITIVITY = 0.6f
         const val DEFAULT_CONFIRMATION_FRAMES = 3
-        const val DEFAULT_COOLDOWN_MS = 2_000L
+        // 2 s let ambient noise re-fire the chime every few seconds; 5 s still
+        // accepts deliberate back-to-back commands after a full turn.
+        const val DEFAULT_COOLDOWN_MS = 5_000L
     }
 
     private var streak = 0

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hermes.mobile.wake.WakeWordDetector
+import com.hermes.mobile.wake.WakeWordStateMachine
 import com.hermes.mobile.wake.WavFixtures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,7 +54,11 @@ fun WakeWordSelfTestRow() {
                 scope.launch(Dispatchers.IO) {
                     val lines = listOf("hey_hermes.wav", "hello_there.wav").map { runFixture(context, it) }
                     val text = buildString {
-                        append("threshold 0.6 · 3 windows · 2s cooldown\n\n")
+                        append(
+                            "threshold ${WakeWordStateMachine.DEFAULT_SENSITIVITY} · " +
+                                "${WakeWordStateMachine.DEFAULT_CONFIRMATION_FRAMES} windows · " +
+                                "${WakeWordStateMachine.DEFAULT_COOLDOWN_MS / 1000}s cooldown\n\n"
+                        )
                         lines.forEach { r ->
                             append(r.name).append('\n')
                             if (r.error != null) {
