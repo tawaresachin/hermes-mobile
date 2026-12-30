@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.net.Uri
 import androidx.compose.foundation.*
@@ -46,10 +47,10 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Tune, contentDescription = null,
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Model providers",
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
@@ -64,7 +65,7 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             } else if (expanded) {
                 IconButton(onClick = { viewModel.loadProviders() },
                     modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Reload",
+                    Icon(Icons.Filled.RestartAlt, contentDescription = "Retry/refresh",
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -99,8 +100,8 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                         }
                         if (isDefault) {
                             Surface(color = HermesPrimary.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(8.dp)) {
-                                Text("DEFAULT", modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                shape = MaterialTheme.shapes.small) {
+                                Text("DEFAULT", modifier = Modifier.padding(horizontal = HermesSpacing.sm, vertical = 3.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = HermesPrimary)
                             }
@@ -134,10 +135,10 @@ fun ProvidersCard(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             }
             OutlinedButton(
                 onClick = { editing = null; showEditor = true },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = RoundedCornerShape(10.dp)) {
+                modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
+                shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 Text("Add provider")
             }
             Text("Any OpenAI-compatible endpoint (ollama, LM Studio, groq…). Saved on the server.",
@@ -240,14 +241,14 @@ private fun ProviderEditorSheet(
             OutlinedTextField(value = name, onValueChange = { name = it; valMsg = null },
                 label = { Text("Name") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(8.dp))
+                shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(value = url, onValueChange = { url = it; valMsg = null },
                 label = { Text("Base URL") },
                 singleLine = true, keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(8.dp))
+                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(HermesSpacing.sm))
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it; valMsg = null },
@@ -264,14 +265,14 @@ private fun ProviderEditorSheet(
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))
+                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small)
             Spacer(Modifier.height(10.dp))
             if (valMsg != null) {
                 Surface(color = if (valOk) androidx.compose.material3.MaterialTheme.colorScheme
                         .secondaryContainer.copy(alpha = 0.5f)
                     else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(10.dp)) {
-                    Text(valMsg!!, Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    shape = MaterialTheme.shapes.small) {
+                    Text(valMsg!!, Modifier.padding(horizontal = HermesSpacing.md, vertical = 9.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (valOk) MaterialTheme.colorScheme.onSecondaryContainer
                                 else MaterialTheme.colorScheme.onErrorContainer)
@@ -297,7 +298,7 @@ private fun ProviderEditorSheet(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 2.dp),
+                                .padding(vertical = HermesSpacing.xxs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
@@ -310,7 +311,7 @@ private fun ProviderEditorSheet(
                                 }
                             )
                             Text(m,
-                                Modifier.weight(1f).padding(start = 4.dp),
+                                Modifier.weight(1f).padding(start = HermesSpacing.xs),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (on) MaterialTheme.colorScheme.onSurface
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -321,7 +322,7 @@ private fun ProviderEditorSheet(
             }
             saveErr?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                    color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = HermesSpacing.xs))
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -338,7 +339,7 @@ private fun ProviderEditorSheet(
                             if (!ok) saveErr = err
                         }
                     },
-                    modifier = Modifier.weight(2f), shape = RoundedCornerShape(22.dp)) {
+                    modifier = Modifier.weight(2f), shape = MaterialTheme.shapes.extraLarge) {
                     if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     else Text(if (existing == null) "Save" else "Update")
                 }
@@ -357,7 +358,7 @@ private fun ProviderEditorSheet(
                             }
                         }
                     },
-                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(22.dp)) {
+                    modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge) {
                     if (validating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     else Text("Check")
                 }

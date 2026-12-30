@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,12 +46,12 @@ fun SettingsSlider(
     onValueChange: (Float) -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(icon, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Text(label, style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface)

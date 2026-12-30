@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -11,11 +12,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.hermes.mobile.network.ServerCommand
@@ -24,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -63,6 +67,7 @@ fun InputBar(
     enabled: Boolean,
     serverCommands: List<ServerCommand> = emptyList()
 ) {
+    val haptics = LocalHapticFeedback.current
     // ── Slash command state ──
     var commandsSheetOpen by remember { mutableStateOf(false) }
     var commandSearch by remember { mutableStateOf("") }
@@ -114,12 +119,12 @@ fun InputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .padding(horizontal = HermesSpacing.sm, vertical = 6.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
                     .background(
                         if (LocalDarkTheme.current) InputBarDark else InputBarLight
                     )
-                    .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                    .padding(start = HermesSpacing.xs, end = HermesSpacing.xs, top = HermesSpacing.xxs, bottom = HermesSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                     val hasContent = inputText.isNotBlank() || pendingAttachments.isNotEmpty()
@@ -127,29 +132,21 @@ fun InputBar(
                     // ── 0. Bot command pill (opens the full command sheet;
                     // typing replaces it with the emoji button) ──
                     if (!hasContent && serverCommands.isNotEmpty()) {
-                        Surface(
+                        IconButton(
                             onClick = {
                                 commandsSheetOpen = true
                                 commandSearch = ""
                             },
-                            shape = RoundedCornerShape(16.dp),
-                            color = HermesPrimary,
+                            modifier = Modifier.size(40.dp),
                             enabled = enabled
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                // Icon-only pill — label removed by user request.
-                                Icon(
-                                    imageVector = Icons.Outlined.Menu,
-                                    contentDescription = "Commands",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Terminal,
+                                contentDescription = "Slash commands",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
-                        Spacer(Modifier.width(2.dp))
                     }
 
                     // ── 1. Emoji button (flat outline smiley, Telegram tint) ──
@@ -176,7 +173,7 @@ fun InputBar(
                             .heightIn(min = 36.dp, max = 120.dp),
                         placeholder = {
                             Text(
-                                text = if (handsFree) "Listening…" else "Message",
+                                text = if (handsFree) "Listening…" else "Message Hermes…",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
@@ -191,7 +188,7 @@ fun InputBar(
                             unfocusedIndicatorColor = Color.Transparent,
                             cursorColor = HermesPrimary
                         ),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
                         singleLine = false,
                         maxLines = 4,
                         enabled = enabled
@@ -204,7 +201,7 @@ fun InputBar(
                         enabled = enabled
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.AttachFile,
+                            imageVector = Icons.Outlined.AttachFile,
                             contentDescription = "Attach",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
@@ -251,12 +248,12 @@ fun InputBar(
                     // Empty input → mic; text/attachment present → send replaces it.
                     if (hasContent) {
                         FilledIconButton(
-                            onClick = onSend,
+                            onClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onSend() },
                             modifier = Modifier.size(40.dp),
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = HermesPrimary,
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
                             ),
                             enabled = enabled
                         ) {
@@ -272,8 +269,8 @@ fun InputBar(
                             modifier = Modifier.size(40.dp),
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = HermesPrimary,
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
                             ),
                             enabled = enabled
                         ) {
@@ -300,12 +297,12 @@ fun InputBar(
                                 it.description.lowercase().contains(query)
                         }
                     }
-                    Column(Modifier.padding(bottom = 16.dp)) {
+                    Column(Modifier.padding(bottom = HermesSpacing.lg)) {
                         Text(
                             "Commands",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.md)
                         )
                         // Find field — the registry is ~200 strong.
                         OutlinedTextField(
@@ -332,19 +329,19 @@ fun InputBar(
                                 }
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(22.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
                             textStyle = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .padding(bottom = 8.dp)
+                                .padding(bottom = HermesSpacing.sm)
                         )
                         if (matched.isEmpty()) {
                             Text(
                                 "No command matches \u201C${commandSearch.trim()}\u201D",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.lg)
                             )
                         }
                         LazyColumn(Modifier.heightIn(max = 460.dp)) {
@@ -415,7 +412,7 @@ private fun WaveformIcon(
 
     // Always the violet→magenta mark from the design; only the bars move
     // when listening is active.
-    val brush = Brush.horizontalGradient(listOf(VoiceNeonViolet, VoiceNeonMagenta))
+    val brush = Brush.horizontalGradient(listOf(HermesPrimary, HermesPrimary))
 
     Canvas(modifier) {
         val barCount = 7

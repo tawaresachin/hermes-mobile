@@ -4,6 +4,10 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -30,7 +34,7 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkFgMuted,
     outline = DarkBorder,
     outlineVariant = DarkBorder,
-    error = ErrorRed,
+    error = ErrorDark,
     onError = DarkBg,
     inverseSurface = LightSurface,
     inverseOnSurface = LightFg,
@@ -39,10 +43,10 @@ private val DarkColorScheme = darkColorScheme(
 // ─── Light color scheme (Telegram inspired) ───
 private val LightColorScheme = lightColorScheme(
     primary = HermesPrimary,
-    onPrimary = LightBg,
-    primaryContainer = HermesPrimaryLight,
+    onPrimary = OnAccentWhite,
+    primaryContainer = AccentContainerLight,
     secondary = HermesSecondary,
-    onSecondary = LightBg,
+    onSecondary = OnAccentWhite,
     tertiary = HermesPrimary,
     background = LightBg,
     onBackground = LightFg,
@@ -52,8 +56,8 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = LightFgMuted,
     outline = LightBorder,
     outlineVariant = LightBorder,
-    error = ErrorRed,
-    onError = LightBg,
+    error = ErrorLight,
+    onError = OnAccentWhite,
     inverseSurface = DarkSurface,
     inverseOnSurface = DarkFg,
 )
@@ -80,6 +84,37 @@ fun HermesMobileTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = HermesTypography,
+        shapes = HermesShapes,
         content = content
     )
+}
+
+// Token scales
+
+/** One radius scale for the whole app; chat keeps its bubble-tail exception. */
+val HermesShapes = Shapes(
+ extraSmall = RoundedCornerShape(4.dp),
+ small = RoundedCornerShape(8.dp),
+ medium = RoundedCornerShape(12.dp),
+ large = RoundedCornerShape(16.dp),
+ extraLarge = RoundedCornerShape(24.dp),
+)
+
+/** 4dp spacing grid. */
+object HermesSpacing {
+ val xxs = 2.dp
+ val xs = 4.dp
+ val sm = 8.dp
+ val md = 12.dp
+ val lg = 16.dp
+ val xl = 24.dp
+ val xxl = 32.dp
+}
+
+/** Motion durations + emphasized easing. */
+object HermesMotion {
+ const val durShort = 150
+ const val durMedium = 250
+ const val durLong = 400
+ val emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }

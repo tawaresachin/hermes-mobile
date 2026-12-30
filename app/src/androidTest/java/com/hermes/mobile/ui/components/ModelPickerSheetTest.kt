@@ -1,6 +1,7 @@
 package com.hermes.mobile.ui.components
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -118,12 +119,29 @@ class ModelPickerSheetTest {
     @Test
     fun allModelsModeChoicePersistsAcrossPickerReopen() {
         favoritesStore.clearAll()
-        render()
+        val open = mutableStateOf(true)
+        composeRule.setContent {
+            MaterialTheme {
+                if (open.value) {
+                    ModelPickerSheetWithContext(
+                        context = context,
+                        availableModels = listOf(agnes, other),
+                        currentModel = "",
+                        modelsLoading = false,
+                        onSelect = { _, _, _ -> },
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
         composeRule.onNodeWithContentDescription("All Models mode").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
 
-        render() // simulates closing and reopening the sheet
+        composeRule.runOnIdle { open.value = false }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { open.value = true }
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
         composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
         composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)

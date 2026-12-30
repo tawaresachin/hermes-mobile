@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -37,13 +38,13 @@ fun ApprovalCard(
     // screen — a second tap could answer the same request twice.
     var resolved by remember(approval.requestId) { mutableStateOf(false) }
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = HermesSpacing.xs),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
         border = BorderStroke(1.dp, ApprovalWarning.copy(alpha = 0.55f)),
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(HermesSpacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("\u26a0\ufe0f", fontSize = 14.sp)
                 Spacer(modifier = Modifier.width(6.dp))
@@ -54,7 +55,7 @@ fun ApprovalCard(
                 )
             }
             if (approval.description.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.xs))
                 Text(
                     approval.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -73,19 +74,19 @@ fun ApprovalCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surface)
-                        .padding(8.dp),
+                        .padding(HermesSpacing.sm),
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.sm))
             // Two per row: four weighted buttons in one row left ~43dp of
             // text per label on a 320dp phone, so "Session" clipped mid-word
             // (and at large font scales every label did). Wrapping keeps a
             // readable width and grows vertically instead.
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
                 approval.choices.chunked(2).forEach { rowChoices ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
                         rowChoices.forEach { choice ->
                             val deny = choice == "deny"
                             Button(
@@ -100,7 +101,7 @@ fun ApprovalCard(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (deny) MaterialTheme.colorScheme.error
                                                      else HermesPrimary),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = HermesSpacing.sm),
                             ) {
                                 Text(
                                     label[choice] ?: choice,

@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -32,7 +33,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = HermesSpacing.xs),
         colors = CardDefaults.cardColors(
             containerColor = if (darkTheme) TableBgDark else TableBgLight
         ),
@@ -59,7 +60,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                         Box(
                             modifier = Modifier
                                 .then(if (wide) Modifier.width(140.dp) else Modifier.weight(1f))
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .padding(horizontal = HermesSpacing.sm, vertical = 6.dp)
                                 .defaultMinSize(minWidth = 60.dp)
                         ) {
                             Text(
@@ -79,7 +80,7 @@ fun MarkdownTable(tableRows: List<List<String>>, darkTheme: Boolean) {
                         if (colIdx < row.size - 1) {
                             VerticalDivider(
                                 color = if (darkTheme) TableDividerDark else TableDividerLight,
-                                modifier = Modifier.height(24.dp)
+                                modifier = Modifier.height(HermesSpacing.xl)
                             )
                         }
                     }

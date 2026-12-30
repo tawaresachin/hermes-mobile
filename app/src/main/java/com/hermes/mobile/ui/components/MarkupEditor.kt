@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.components
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -133,7 +134,7 @@ fun MarkupEditorDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = HermesSpacing.lg, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -145,7 +146,7 @@ fun MarkupEditorDialog(
                 OutlinedButton(onClick = { strokes.clear(); currentStroke = null }) {
                     Text("Clear", color = Color.White)
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 OutlinedButton(
                     onClick = {
                         if (strokes.isNotEmpty()) strokes.removeAt(strokes.lastIndex)
@@ -220,7 +221,7 @@ fun MarkupEditorDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(HermesSpacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -241,7 +242,7 @@ fun MarkupEditorDialog(
                 }
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(onClick = onDismiss) { Text("Cancel", color = Color.White) }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(HermesSpacing.sm))
                 Button(
                     onClick = {
                         val b = bmp

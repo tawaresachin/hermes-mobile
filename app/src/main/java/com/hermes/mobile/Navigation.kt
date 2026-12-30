@@ -1,8 +1,18 @@
 package com.hermes.mobile
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.ViewKanban
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +38,10 @@ import com.hermes.mobile.ui.screens.settings.SettingsScreen
 import com.hermes.mobile.ui.screens.terminal.TerminalScreen
 import com.hermes.mobile.ui.screens.voice.VoiceScreen
 import com.hermes.mobile.ui.theme.HermesPrimary
+import com.hermes.mobile.ui.theme.HermesMotion
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import com.hermes.mobile.notifications.AppForeground
 import com.hermes.mobile.wake.WakeCoordinator
 import com.hermes.mobile.wake.WakeDisposition
@@ -62,15 +76,16 @@ object KanbanNav {
 sealed class Screen(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val iconOutlined: ImageVector = icon
 ) {
-    data object Home : Screen("home", "Home", Icons.Filled.Home)
-    data object Chat : Screen("chat", "Chat", Icons.Filled.Chat)
-    data object Kanban : Screen("kanban", "Kanban", Icons.Filled.Dashboard)
-    data object Voice : Screen("voice", "Voice", Icons.Filled.Mic)
-    data object Sessions : Screen("sessions", "Sessions", Icons.Filled.History)
-    data object Settings : Screen("settings", "Settings", Icons.Filled.Settings)
-    data object Terminal : Screen("terminal", "Terminal", Icons.Filled.Terminal)
+    data object Home : Screen("home", "Home", Icons.Filled.Home, Icons.Outlined.Home)
+    data object Chat : Screen("chat", "Chat", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline)
+    data object Kanban : Screen("kanban", "Kanban", Icons.Filled.ViewKanban, Icons.Outlined.ViewKanban)
+    data object Voice : Screen("voice", "Voice", Icons.Filled.Mic, Icons.Outlined.Mic)
+    data object Sessions : Screen("sessions", "Sessions", Icons.Filled.History, Icons.Outlined.History)
+    data object Settings : Screen("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+    data object Terminal : Screen("terminal", "Terminal", Icons.Filled.Terminal, Icons.Outlined.Terminal)
 }
 
 val bottomNavScreens = listOf(Screen.Home, Screen.Chat, Screen.Settings)
@@ -152,7 +167,8 @@ fun MainNavigation(
         if (!isLoggedIn) {
             val route = currentDestination?.route
             if (route == Screen.Chat.route || route == Screen.Voice.route ||
-                route == Screen.Sessions.route || route == Screen.Kanban.route) {
+                route == Screen.Sessions.route || route == Screen.Kanban.route ||
+                route == Screen.Terminal.route) {
                 navController.navigate(Screen.Home.route) {
                     popUpTo(navController.graph.findStartDestination().id)
                     launchSingleTop = true
@@ -200,58 +216,77 @@ fun MainNavigation(
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
-            modifier = Modifier.padding(scaffoldPadding)
+            modifier = Modifier.padding(scaffoldPadding),
+            enterTransition = { fadeIn(tween(HermesMotion.durMedium, easing = HermesMotion.emphasized)) },
+            exitTransition = { fadeOut(tween(HermesMotion.durShort)) },
+            popEnterTransition = { fadeIn(tween(HermesMotion.durShort)) },
+            popExitTransition = { fadeOut(tween(HermesMotion.durShort)) }
         ) {
             composable(Screen.Home.route) {
-                HomeScreen(
-                    onNavigateToChat = { sessionId -> openChat(navController, sessionId) },
-                    onNavigateToSessions = {
-                        navController.navigate(Screen.Sessions.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                if (isLoggedIn) {
+                    HomeScreen(
+                        onNavigateToChat = { sessionId -> openChat(navController, sessionId) },
+                        onNavigateToSessions = {
+                            navController.navigate(Screen.Sessions.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onNavigateToVoice = {
-                        // Home voice card = NEW voice session (the Voice TAB
-                        // itself resumes the latest session).
-                        VoiceNav.pendingNewSession = true
-                        navController.navigate(Screen.Voice.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        },
+                        onNavigateToVoice = {
+                            // Home voice card = NEW voice session (the Voice TAB
+                            // itself resumes the latest session).
+                            VoiceNav.pendingNewSession = true
+                            navController.navigate(Screen.Voice.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onNavigateToKanban = {
-                        navController.navigate(Screen.Kanban.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    onNavigateToTerminal = {
-                        // Terminal entry moved off the bottom bar into Home's
-                        // feature panel; the SSH session holder is
-                        // process-level, so saveState/restoreState keep the
-                        // live connection across panel/nav round-trips.
-                        navController.navigate(Screen.Terminal.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        },
+                        onNavigateToKanban = {
+                            navController.navigate(Screen.Kanban.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
+                        },
+                        onNavigateToTerminal = {
+                            // Terminal entry moved off the bottom bar into Home's
+                            // feature panel; the SSH session holder is
+                            // process-level, so saveState/restoreState keep the
+                            // live connection across panel/nav round-trips.
+                            navController.navigate(Screen.Terminal.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
-                    }
-                )
+                    )
+                } else {
+                    FirstTimeLoginGate(
+                        onGoToSettings = {
+                            navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                        }
+                    )
+                }
             }
             composable(Screen.Chat.route) {
                 if (isLoggedIn) {
                     ChatScreen(
-                        paddingValues = scaffoldPadding
+                        paddingValues = scaffoldPadding,
+                        onOpenSessions = {
+                            navController.navigate(Screen.Sessions.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
                     )
                 } else {
                     // Gate shown — the pending session id must NOT survive
@@ -350,9 +385,9 @@ fun HermesBottomNavigationBar(
                 onClick = { onNavigate(screen) },
                 icon = {
                     Icon(
-                        imageVector = screen.icon,
+                        imageVector = if (selected) screen.icon else screen.iconOutlined,
                         contentDescription = screen.label,
-                        tint = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurface,
+                        tint = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 },
@@ -361,7 +396,7 @@ fun HermesBottomNavigationBar(
                         text = screen.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurface
+                        color = if (selected) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
@@ -399,7 +434,7 @@ fun SignInRequired(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(HermesSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -409,7 +444,7 @@ fun SignInRequired(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(48.dp)
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(HermesSpacing.lg))
         Text(
             text = "Sign in required",
             style = MaterialTheme.typography.titleMedium,
@@ -425,8 +460,69 @@ fun SignInRequired(
         Spacer(modifier = Modifier.height(20.dp))
         Button(onClick = onGoToSettings) {
             Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             Text("Go to Settings")
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// First-time login gate — shown when user hasn't signed in yet
+// ═══════════════════════════════════════════════════════════
+
+@Composable
+fun FirstTimeLoginGate(
+    onGoToSettings: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(HermesSpacing.xxl),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(HermesSpacing.xxl),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.hermes_wing),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .aspectRatio(1568f / 633f)
+                )
+                Spacer(modifier = Modifier.height(HermesSpacing.lg))
+                Text(
+                    text = "Welcome to Hermes",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(HermesSpacing.sm))
+                Text(
+                    text = "Connect your Hermes server to get started",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(HermesSpacing.xl))
+                Button(
+                    onClick = onGoToSettings,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Settings, contentDescription = null)
+                    Spacer(modifier = Modifier.width(HermesSpacing.sm))
+                    Text("Connect Server")
+                }
+            }
         }
     }
 }

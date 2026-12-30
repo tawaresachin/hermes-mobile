@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.terminal
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -14,8 +15,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -270,17 +274,17 @@ internal fun TerminalControlBar(
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .testTag("terminal_control_bar"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TerminalControlBarLayout.SpacingDp.dp)
+        contentAlignment = Alignment.CenterStart
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
+                .padding(end = (TerminalControlBarLayout.SpacingDp + TerminalControlBarLayout.DisconnectSizeDp).dp)
                 .horizontalScroll(rememberScrollState())
                 .testTag("terminal_control_keys"),
             verticalAlignment = Alignment.CenterVertically,
@@ -319,7 +323,7 @@ internal fun TerminalControlBar(
             // One rounded container, two halves — the requested Up/Down pill.
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     .testTag("terminal_arrows"),
                 verticalAlignment = Alignment.CenterVertically
@@ -338,11 +342,14 @@ internal fun TerminalControlBar(
                 ) { Icon(Icons.Filled.ArrowDownward, contentDescription = null) }
             }
         }
-        IconButton(
-            onClick = onDisconnect,
+        Box(
             modifier = Modifier
+                .align(Alignment.CenterEnd)
                 .size(TerminalControlBarLayout.DisconnectSizeDp.dp)
-                .semantics { contentDescription = "Disconnect" }
+                .clip(CircleShape)
+                .clickable(onClick = onDisconnect)
+                .semantics { contentDescription = "Disconnect" },
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Filled.PowerSettingsNew,
@@ -476,9 +483,9 @@ fun TerminalPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = HermesSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xxs)
             ) {
                 OutlinedTextField(
                     value = queryState.value,

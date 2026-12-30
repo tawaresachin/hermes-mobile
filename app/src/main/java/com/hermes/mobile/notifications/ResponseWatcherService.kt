@@ -81,7 +81,7 @@ class ResponseWatcherService : Service() {
             // We still need a foreground service for priority, but with a
             // minimal, dismissible notification.
             return NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.hermes_logo_circle)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setLargeIcon(hermesAvatarBitmap())
                 .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
@@ -207,7 +207,7 @@ class ResponseWatcherService : Service() {
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
                 // The ACTUAL Hermes logo (same as the ongoing notification) —
                 // the shade shows the real girl image, Telegram-contact style.
-                .setSmallIcon(R.drawable.hermes_logo_circle)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setLargeIcon(avatar)
                 .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
@@ -295,7 +295,7 @@ class ResponseWatcherService : Service() {
                 )
             }
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.hermes_logo_circle)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
                 .setLargeIcon(avatar)
                 .setColor(0xFFE5A100.toInt())
                 .setContentTitle("Hermes needs your approval")

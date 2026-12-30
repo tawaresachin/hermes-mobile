@@ -168,6 +168,11 @@ class HermesRepository @Inject constructor(
         messageDao.updateMessageStatus(msgId, MessageStatus.FAILED)
     }
 
+    /** Tick a message back to SENDING (in-place retry of a FAILED row). */
+    suspend fun markMessageSending(msgId: Long) {
+        messageDao.updateMessageStatus(msgId, MessageStatus.SENDING)
+    }
+
     /** Telegram-style reaction (👍) — stored locally per message. */
     suspend fun setReaction(messageId: Long, reaction: String?) {
         messageDao.updateReaction(messageId, reaction)
@@ -532,10 +537,14 @@ class HermesRepository @Inject constructor(
             val serverMsgs = apiService.fetchSessionMessages(sessionId) ?: return false
             val tail = serverMsgs.lastOrNull() ?: return false
             if (tail.optString("role") != "assistant") return false
+            // Server timestamps are epoch SECONDS — convert, never read as ms.
+            val tsSec = tail.optDouble("timestamp", 0.0)
+            val tsMs = if (tsSec > 1_000_000_000.0) (tsSec * 1000).toLong()
+            else System.currentTimeMillis()
             return applyServerResponse(
                 sessionId,
                 tail.optString("content"),
-                tail.optLong("timestamp", 0L),
+                tsMs,
                 tail.optString("attachment_url", ""),
                 tail.optString("attachment_type", "")
             )

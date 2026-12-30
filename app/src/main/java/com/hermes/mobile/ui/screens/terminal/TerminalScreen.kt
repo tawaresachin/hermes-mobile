@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.terminal
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -636,11 +637,11 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 0.dp)
+            .padding(start = HermesSpacing.lg, top = HermesSpacing.lg, end = HermesSpacing.lg, bottom = 0.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(HermesSpacing.sm))
             Column {
                 Text(
                     buildString {
@@ -669,7 +670,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(HermesSpacing.md))
         if (!connected) {
             Column(
                 modifier = Modifier
@@ -695,7 +696,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                     )
                 }
                 if (showAdvanced) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(HermesSpacing.sm))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier
@@ -718,7 +719,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("SSH", style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp))
+                                modifier = Modifier.padding(horizontal = HermesSpacing.sm))
                         }
                         Row(
                             modifier = Modifier
@@ -741,11 +742,11 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("Gateway", style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp))
+                                modifier = Modifier.padding(horizontal = HermesSpacing.sm))
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(HermesSpacing.md))
                 // Shared by the form's port field AND the Connect button's
                 // enable rule (which lives outside the source-conditional
                 // blocks below).
@@ -764,10 +765,10 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                                 "— rotate to change size.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(HermesSpacing.md)
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(HermesSpacing.md))
                 } else {
                 // ── Saved profiles: tap = fill form, long-press = delete ──
                 val profileVersionVar = remember { mutableIntStateOf(0) }
@@ -799,7 +800,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                             // Bump so the remember{} above re-reads storage.
                             ++profileVersion
                         })
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(HermesSpacing.sm))
                 }
 
                 Row {
@@ -808,7 +809,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(HermesSpacing.sm))
                     OutlinedTextField(
                         port, { port = it.filter(Char::isDigit) },
                         label = { Text("Port") },
@@ -817,10 +818,10 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                         modifier = Modifier.width(84.dp)
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 OutlinedTextField(user, { user = it }, label = { Text("Username") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 // ── Auth method: password / public key ──
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
@@ -844,7 +845,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Password", style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 8.dp))
+                            modifier = Modifier.padding(horizontal = HermesSpacing.sm))
                     }
                     Row(
                         modifier = Modifier
@@ -867,10 +868,10 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Key", style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 8.dp))
+                            modifier = Modifier.padding(horizontal = HermesSpacing.sm))
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 if (authMode == TerminalProfile.AUTH_PASSWORD) {
                     OutlinedTextField(pass, { pass = it }, label = { Text("Password") },
                         visualTransformation = PasswordVisualTransformation(),
@@ -891,7 +892,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                         Text(storedKeySummary, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(HermesSpacing.xs))
                     OutlinedTextField(keyPass, { keyPass = it },
                         label = { Text("Key passphrase (if encrypted)") },
                         visualTransformation = PasswordVisualTransformation(),
@@ -906,13 +907,13 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                 }
 
                 if (portNum != null && !portValid) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(HermesSpacing.xs))
                     Text("Port must be 1–65535.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(
                         onClick = {
@@ -977,7 +978,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                 }
                 } // end ssh form (gateway shows only the info card above)
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(HermesSpacing.sm))
                 Button(
                     onClick = {
                         if (connSource == "gateway") {
@@ -1067,7 +1068,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                     else Text(if (hadSession) "Reconnect" else "Connect")
                 }
                 if (error.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(HermesSpacing.sm))
                     Text(
                         text = error,
                         color = MaterialTheme.colorScheme.error,
@@ -1075,7 +1076,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                     )
                 }
                 if (notice.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(HermesSpacing.xs))
                     Text(
                         text = notice,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1089,7 +1090,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                 if (connSource == "ssh") {
                     val tail = restored?.tail
                     if (!tail.isNullOrBlank()) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(HermesSpacing.md))
                     Text("(restored tail from last session)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1108,7 +1109,7 @@ fun TerminalScreen(paddingValues: PaddingValues = PaddingValues(0.dp)) {
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 8,
                             modifier = Modifier
-                                .padding(8.dp)
+                                .padding(HermesSpacing.sm)
                                 .verticalScroll(rememberScrollState())
                         )
                     }

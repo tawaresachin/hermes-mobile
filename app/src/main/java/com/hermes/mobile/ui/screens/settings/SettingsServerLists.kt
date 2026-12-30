@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.settings
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -37,7 +38,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
             Icon(Icons.Filled.Schedule, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Scheduled jobs & skills",
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
@@ -52,7 +53,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                 if (expanded) {
                     IconButton(onClick = { viewModel.loadServerLists() },
                         modifier = Modifier.size(32.dp).minimumInteractiveComponentSize()) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Reload",
+                        Icon(Icons.Filled.RestartAlt, contentDescription = "Retry/refresh",
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -110,7 +111,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                     Text(if (showNewJob) "Cancel new job" else "New scheduled job")
                 }
                 if (showNewJob) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xs)) {
                         OutlinedTextField(value = newName, onValueChange = { newName = it },
                             label = { Text("Name") }, singleLine = true,
                             modifier = Modifier.fillMaxWidth())
@@ -157,7 +158,7 @@ fun ServerListsPanel(viewModel: SettingsViewModel, uiState: SettingsUiState) {
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 uiState.skills.forEach { (n, d) ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null,
                             tint = HermesPrimary.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(10.dp))

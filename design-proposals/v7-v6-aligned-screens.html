@@ -1,0 +1,159 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hermes Mobile — revamped screens, aligned to v6 icon spec</title>
+<style>
+@font-face{font-family:'Material Symbols Rounded';src:url(assets/fonts/material-symbols-rounded.woff2) format('woff2');font-weight:300 600}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f2ec;color:#191817}
+header,.wrap{max-width:1240px;margin:auto;padding:20px}
+h1{font-size:24px;margin:4px 0}h2{font-size:18px;margin:26px 0 8px;border-top:2px solid #191817;padding-top:14px}
+.sub{color:#76706a;max-width:960px}
+table{border-collapse:collapse;width:100%;font-size:13px;background:#fffdf9;margin:10px 0}td,th{border:1px solid #e7e1d8;padding:6px 9px;text-align:left;vertical-align:top}th{background:#efe9df}
+code{background:#efe9df;padding:1px 5px;border-radius:5px;font-size:12px}
+.mi{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:22px;line-height:1;display:inline-block;vertical-align:middle;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'opsz' 24,'wght' 400,'GRAD' 0}
+.f1{font-variation-settings:'FILL' 1,'opsz' 24,'wght' 400,'GRAD' 0}
+.sm{font-size:17px}.lg{font-size:28px}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.ph{width:318px;background:#fffdf9;border:1px solid #d8d0c2;border-radius:26px;padding:12px 14px 14px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.cap{font-size:12px;color:#76706a;margin:8px 2px 0;max-width:318px}.cap b{color:#191817}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #eee5d8}
+.sp{flex:1}.mut{color:#76706a}.acc{color:#0088cc}.err{color:#b3261e}.ok{color:#1e7d32}.amb{color:#9a6700}
+.bub-u{background:#0088cc;color:#fff;border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:82%;margin:10px 0 4px auto;width:fit-content}
+.bub-a{background:#f1ebdf;border-radius:16px 16px 16px 4px;padding:9px 12px;max-width:88%;width:fit-content}
+.tool{border:1px solid #e7e1d8;border-radius:12px;padding:8px 10px;margin:8px 0;display:flex;gap:8px;align-items:center;font-size:13px}
+.inp{display:flex;align-items:center;gap:6px;border:1px solid #ddd3c0;border-radius:24px;padding:6px 8px;margin-top:10px}
+.inp .fld{flex:1;color:#76706a;font-size:13px;padding-left:4px}
+.send{width:36px;height:36px;border-radius:50%;background:#191817;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.nav{display:flex;justify-content:space-around;border-top:1px solid #eee5d8;padding:10px 4px 4px;text-align:center;font-size:11px;color:#76706a}
+.nav .act{color:#0088cc;font-weight:700}.nav div{display:flex;flex-direction:column;gap:2px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #e7e1d8;border-radius:20px;padding:7px 12px;font-size:13px;background:#fff}
+.grid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sess{display:flex;gap:9px;align-items:center;padding:9px 2px;border-bottom:1px solid #eee5d8}
+.avatar{width:34px;height:34px;border-radius:50%;background:#e8f3fa;display:flex;align-items:center;justify-content:center;flex:none}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #eee5d8;font-size:13.5px}
+.strip{display:flex;gap:26px;flex-wrap:wrap;background:#fffdf9;border:1px solid #e7e1d8;border-radius:14px;padding:16px}
+.cell{text-align:center;width:150px}.cell p{font-size:11px;color:#76706a;margin:5px 0 0}
+.notif{background:#23272e;color:#e8eaed;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:flex-start;width:340px}
+.launcher{display:flex;gap:18px;align-items:flex-end}
+img.rnd{border-radius:22%}
+.orb{width:130px;height:130px;margin:20px auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#69e5e5,#3d8bff 45%,#8a3bff 80%);box-shadow:0 0 40px #3d8bff66}
+.term{background:#14141f;color:#e8e6d9;border-radius:8px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:170px}
+kbd{background:#fff;border:1px solid #e7e1d8;border-radius:7px;padding:2px 7px;font-family:inherit}
+.sheet{border:1px solid #d8d0c2;border-radius:22px;padding:12px 14px;background:#fffdf9}
+.handle{width:36px;height:4px;border-radius:99px;background:#d8d0c2;margin:0 auto 10px}
+.chip{display:inline-block;border:1px solid #e7e1d8;border-radius:99px;padding:1px 8px;font-size:11px;background:#fff;color:#76706a}
+</style></head><body>
+<header><h1>Revamped screens — aligned to v6 icon samples</h1>
+<p class="sub"><b>Self-contained spec.</b> This file is the normative source: screens, glyph rules, and §10 legends below stand alone. It was derived from <code>v6-icon-samples.html</code> + <code>v5-all-icons.html</code> + <code>v3-screen-by-screen.html</code>, which are <i>not in this repo</i> and are not required reading — the table below is historical rationale only, not verifiable citations. Root problem: glyph polysemy (one icon meaning several states) caused misread state; every fix below disambiguates a glyph. Tokens are as shown in the mocks (real Material Symbols Rounded font). Nothing in <code>app/</code> changed; spec only (the optional future implementation step is quarantined in the Appendix, §11).</p>
+<table>
+<tr><th>Earlier preview (wrong)</th><th>v6/v5/v3 alignment (this file)</th></tr>
+<tr><td>Dark navy theme, accent <code>#2AABEE</code>, blue send disc</td><td>Paper <code>#f6f2ec</code> / card <code>#fffdf9</code>, ink <code>#191817</code>, accent <code>#0088CC</code> — <b>deliberate brand decision in this spec</b>: it differs from the app's current indigo primary, so implementation must change <code>Color.kt</code> explicitly; not a "same tokens" claim. Send = black disc</td></tr>
+<tr><td>Invented 5-tab bar: Home/Chat/Tasks/Voice/Settings</td><td>Real 3 tabs only: Home / Chat / Settings. Voice, Sessions, Kanban, Terminal = Home pills (v3: adding tabs = navigation migration, reject)</td></tr>
+<tr><td>Hub swarm toggle in chat rest state, <code>menu</code> slash, bookmark pin, <code>dashboard</code></td><td><code>person</code> profile · <code>expand_more</code> · <code>terminal</code> slash · <code>push_pin</code> · <code>view_kanban</code> · <code>auto_awesome</code> tool/model (v6 §1–3)</td></tr>
+<tr><td>Needs-input / Running cards + morning-brief-style Home</td><td>Dropped — no such data source (v3). Home = word-only greeting + status line + 4 outlined pills + recents</td></tr>
+<tr><td>Reorganised 8-row Settings hub; terminal as chat sheet; model picker star=active</td><td>12 Settings sections kept, headers outlined (v5 §9). Terminal = own route, chrome only, text keys kept. Star = favourite only; active = outlined <code>check_circle</code> + pill; eye = secrets only, model capability = “Vision” chip</td></tr>
+<tr><td>Hand-drawn SVG glyph approximations</td><td>Real font, <code>FILL 0</code> at rest / <code>FILL 1</code> only active-tab, pinned, favourite, primary disc — v6 §4 rule</td></tr>
+</table></header>
+<div class="wrap">
+
+<h2>1 · Chat — header, tool card, input bar (v6 §1 revamped, verbatim)</h2>
+<div class="row"><div class="ph">
+<div class="bar"><span class="mi">person</span><div><b>Deploy helper</b><div class="mut" style="font-size:11px">claude-sonnet-4.5</div></div><span class="sp"></span><span class="mi">expand_more</span><span class="mi">search</span><span class="mi">add</span></div>
+<div class="bub-u">Why did staging deploy fail?</div>
+<div class="mut" style="font-size:11px;text-align:right">09:41 <span class="mi sm acc">done_all</span></div>
+<div class="tool"><span class="mi acc">auto_awesome</span><span>gh run view — 1 check failed</span><span class="sp"></span><span class="mi ok">check_circle</span></div>
+<div class="bub-a">Migration <code>users_v2</code> is missing on staging. Apply it now?</div>
+<div class="inp"><span class="mi sm mut">terminal</span><span class="mi sm mut">mood</span><span class="fld">Message Hermes…</span><span class="mi mut">attach_file</span><span class="send"><span class="mi">send</span></span></div>
+<div class="nav"><div><span class="mi">home</span>Home</div><div class="act"><span class="mi f1">chat_bubble</span>Chat</div><div><span class="mi">settings</span>Settings</div></div>
+</div><p class="cap"><b>person = profile · <code>expand_more</code> = disclose/expand only (never navigation) · <code>chevron_right</code> = open a screen · sparkle + adjacent text = AI tool ran · outlined tabs, filled <i>only</i> active · send = single filled (black) CTA</b>. Glyphs are redundant cues; the adjacent text label is the primary carrier (§10). Note: 3 tabs, <code>terminal</code> (not <code>menu</code>) opens slash commands, attach outlined.</p></div>
+
+<h2>2 · Home — greeting + feature pills (v6 §2 revamped)</h2>
+<div class="row"><div class="ph">
+<div style="font-size:20px;font-weight:700;margin:6px 0">Late Night</div>
+<div class="mut" style="font-size:12px"><span class="mi sm ok">check_circle</span> Connected · 127.0.0.1:8642</div>
+<div class="grid"><span class="pill"><span class="mi">mic</span>Voice</span><span class="pill"><span class="mi">history</span>Sessions</span><span class="pill"><span class="mi">terminal</span>Terminal</span><span class="pill"><span class="mi">view_kanban</span>Kanban</span></div>
+<div class="sess"><span class="avatar"><span class="mi sm acc">chat_bubble</span></span><span class="sp">Fix staging deploy</span><span class="mut" style="font-size:12px">See all</span><span class="mi mut">chevron_right</span></div>
+<div class="nav"><div class="act"><span class="mi f1">home</span>Home</div><div><span class="mi">chat_bubble</span>Chat</div><div><span class="mi">settings</span>Settings</div></div>
+</div><p class="cap"><b>Word-only greeting · outlined pills · status = one outlined check + text · chevron outlined everywhere (= opens a screen).</b> The four pills are the entry to Voice/Sessions/Terminal/Kanban — they are <i>not</i> tabs.</p></div>
+
+<h2>3 · Sessions + Settings rows — one glyph, one meaning (v6 §3 revamped)</h2>
+<div class="row">
+<div><div class="ph">
+<div class="bar"><b>Sessions</b><span class="sp"></span><span class="mi">archive</span><span class="mi">search</span><span class="mi">add</span></div>
+<div class="sess"><span class="mi f1 amb">push_pin</span><span class="sp">Deploy helper — pinned</span><span class="mi mut">history</span></div>
+<div class="sess"><span class="mi ok">check_circle</span><span class="sp">Research digest</span><span class="mi mut">history</span></div>
+<div class="sess"><span class="mi err">error</span><span class="sp">Nightly job failed</span><span class="mi mut">history</span></div>
+</div><p class="cap"><b>archive</b> = same verb as Kanban · <b>history</b> = “past conversation” everywhere (Voice too) · pin pair keeps filled-when-set visible.</p></div>
+<div><div class="ph">
+<div class="srow"><span class="mi mut">system_update_alt</span><span class="sp">Check for updates</span></div>
+<div class="srow"><span class="mi ok">check_circle</span><span class="sp">Deploy helper</span><span class="pill" style="padding:2px 8px;font-size:11px">Active</span></div>
+<div class="srow"><span class="mi mut">auto_awesome</span><span class="sp">Voice model</span><span class="mi mut">expand_more</span></div>
+<div class="srow"><span class="mi mut">visibility</span><span class="sp">Show API key</span></div>
+<div class="nav"><div><span class="mi">home</span>Home</div><div><span class="mi">chat_bubble</span>Chat</div><div class="act"><span class="mi f1">settings</span>Settings</div></div>
+</div><p class="cap"><b>update ≠ refresh · active = check-circle + pill, star reserved for favourite/default only · model = sparkle · eye reserved for secrets only.</b> All 12 sections stay (v5 §9); headers go outlined, none are restructured into a hub.</p></div>
+</div>
+
+<h2>4 · Model picker sheet (v5 §4)</h2>
+<div class="row"><div class="ph"><div class="sheet"><div class="handle"></div>
+<div class="bar"><span class="mi mut">search</span><span class="mut" style="font-size:13px">Search models…</span></div>
+<div class="srow"><span class="mi f1 amb">star</span><span class="sp">claude-sonnet-4.5</span><span class="chip">Vision</span><span class="mi acc">check_circle</span><span class="pill" style="padding:2px 8px;font-size:11px">Selected</span></div>
+<div class="srow"><span class="mi mut">star</span><span class="sp">gpt-5</span><span class="chip">Vision</span></div>
+<div class="srow"><span class="mi mut">star</span><span class="sp">local-llama-3</span></div>
+</div></div><p class="cap"><b>Star = favourite (filled amber when set, outlined when not) · selected model = outlined <code>check_circle</code> accent, not filled · capability eye → “Vision” text chip</b> — the eye is freed for show-API-key only (v5 §4).</p></div>
+
+<h2>5 · Voice — orb untouched, glyphs fixed (v5 §6)</h2>
+<div class="row"><div class="ph" style="text-align:center">
+<div class="bar" style="text-align:left"><span class="mi">auto_awesome</span><span class="mut" style="font-size:12px">model ▾</span><span class="sp"></span><span class="mi mut">history</span><span class="mi mut">expand_more</span></div>
+<div class="orb"></div><b>Listening…</b>
+<div style="text-align:left"><div class="bub-u">turn on the lights</div><div class="bub-a">Done — kitchen lights on.</div></div>
+<span class="pill"><span class="mi sm">stop_circle</span>End</span>
+<div class="nav"><div><span class="mi">home</span>Home</div><div><span class="mi">chat_bubble</span>Chat</div><div><span class="mi">settings</span>Settings</div></div>
+</div><p class="cap"><b><code>Tune</code> (sliders for “change model”) → <code>auto_awesome</code> · <code>Forum</code> → <code>History</code> (one word for past conversations) · orb itself untouched — it <i>is</i> the icon</b> (v5 §6). Reached via Home pill, not a tab. Real <code>stop_circle</code>, never a logo on a Stop button.</p></div>
+
+<h2>6 · Kanban — <code>view_kanban</code> everywhere (v5 §7)</h2>
+<div class="row"><div class="ph">
+<div class="bar"><span class="mi">view_kanban</span><b>Kanban</b><span class="pill" style="font-size:11px;padding:2px 8px">default ▾</span><span class="sp"></span><span class="mi mut">restart_alt</span><span class="mi">add</span></div>
+<p class="mut" style="font-size:11px;margin:8px 0 0">TRIAGE · 2</p>
+<div class="tool"><span class="sp"><b>Fix token refresh</b><br><span class="mut" style="font-size:11px">@agent</span></span><span class="mi acc">play_arrow</span></div>
+<p class="mut" style="font-size:11px;margin:8px 0 0">TODO · 3&nbsp;&nbsp;IN PROGRESS · 1&nbsp;&nbsp;DONE · 8</p>
+<div class="tool"><span class="sp"><b>Write migration</b></span><span class="mi mut">archive</span><span class="mi mut">chevron_right</span></div>
+<div class="nav"><div><span class="mi">home</span>Home</div><div><span class="mi">chat_bubble</span>Chat</div><div><span class="mi">settings</span>Settings</div></div>
+</div><p class="cap"><b><code>Dashboard</code> → <code>view_kanban</code> (header, empty, nav) · retry <code>Refresh</code> → <code>restart_alt</code> · dispatch <code>play_arrow</code> keep · <code>archive</code> same verb as Sessions</b> (v5 §7). Label stays “Kanban” in-app; v6 pill label is the Home entry point. No invented progress/filters.</p></div>
+
+<h2>7 · Terminal — chrome only, text keys stay (v5 §8 / v3 §6)</h2>
+<div class="row"><div class="ph">
+<div class="bar"><span class="mi">terminal</span><div><b>Terminal</b><div class="mut" style="font-size:11px">Gateway · 46×48 · Detected user@192.168.1.11</div></div></div>
+<div class="term" style="margin-top:10px">sachintaware@192 .hermes % pwd<br>/Users/sachintaware/.hermes<br>sachintaware@192 .hermes % <span style="background:#e8e6d9;color:#14141f">▌</span></div>
+<p style="font-size:13px"><kbd><span class="mi sm">search</span></kbd> <kbd><span class="mi sm">content_copy</span></kbd> <kbd>^C</kbd> <kbd>Esc</kbd> <kbd>Tab</kbd> <kbd>↑</kbd><kbd>↓</kbd> <kbd style="color:#b3261e"><span class="mi sm">power_settings_new</span></kbd></p>
+</div><p class="cap"><b>Keep:</b> WebView TUI verbatim, <kbd>^C</kbd>/<kbd>Esc</kbd>/<kbd>Tab</kbd> are <i>keys</i>, not icons; bottom nav hidden here by design. Only header/bar colours change. Not a chat sheet, not a tab, no rewrite.</p></div>
+
+<h2>8 · The rule, close-up (v6 §4)</h2>
+<div class="strip">
+<div class="cell"><span class="mi lg">home</span><p>rest → outlined<br>bars, rows, pills, sheets</p></div>
+<div class="cell"><span class="mi lg f1 acc">chat_bubble</span><p>active → filled<br>selected tab, pinned, favourite</p></div>
+<div class="cell"><span class="send" style="margin:auto"><span class="mi">send</span></span><p>primary → filled disc<br>send, mic-submit (dark disc)</p></div>
+<div class="cell"><span class="mi lg">expand_more</span> <span class="mi lg">chevron_right</span><p>disclosure vs forward<br>two glyphs total, not four</p></div>
+<div class="cell"><span class="mi lg acc">auto_awesome</span><p>the AI verb<br>model picker · tool ran · voice model</p></div>
+<div class="cell"><span class="mi lg mut">terminal</span><p>commands ≠ navigation<br>slash button · tool calls</p></div>
+</div>
+
+<h2>9 · System surfaces — launcher &amp; notifications (v6 §5)</h2>
+<div class="row">
+<div><div class="ph"><div class="launcher">
+<img class="rnd" src="assets/brand/hermes_girl.png" width="72" height="72" alt="official girl mark">
+<span style="background:#23272e;border-radius:12px;display:inline-flex;padding:6px"><img src="assets/brand/hermes_notif_icon.png" width="40" height="40" alt="monochrome silhouette (white on dark)"></span>
+<div class="notif" style="width:210px"><img src="assets/brand/hermes_notif_icon.png" width="22" height="22" alt=""><div style="font-size:12px">Hermes · now<br><span style="color:#b9bec7">Deploy finished — 1 check failed</span><br><span class="mi sm">stop_circle</span> <span style="font-size:11px">Stop</span></div></div>
+</div></div><p class="cap"><b>Official mark ≥48px (launcher; at each density bucket the system rasterizes foreground + solid background + monochrome layer into a PNG) · monochrome silhouette below 48px and as the notification small icon — the 805 B silhouette asset, currently unused by the app ("dead") and adopted here · real Stop glyph on the Stop action.</b> The 40px example above is the silhouette in the &lt;48px band. Detailed circle art drops out of small contexts entirely.</p></div>
+</div>
+
+<h2>10 · Legends — the normative reading of every mock above</h2>
+<p class="sub"><b>Text first, glyph second.</b> No glyph in this spec is the sole carrier of meaning: every icon-only control ships with the accessibility label below, and every stateful glyph sits beside its text (“Active”, “Selected”, “Vision”).<br>
+<b>Colour:</b> ink = neutral text/icons · <code>acc</code> blue = accent action or selection accent only · <code>ok</code> green = success/connected/selected-in-context · <code>amb</code> amber = pinned or favourite (set-state) · <code>err</code> red = failure/destructive. Shape+text disambiguate within a colour; colour never stands alone.<br>
+<b>Icon-only controls and labels:</b> <code>search</code> “Search” · <code>add</code> “New” · <code>mood</code> “Emoji” · <code>attach_file</code> “Attach” · <code>archive</code> “Archive” · <code>history</code> “Past conversations” · <code>restart_alt</code> “Retry/refresh” · <code>play_arrow</code> “Dispatch to agent” · red <code>power_settings_new</code> “End gateway session” (destructive, always red + labelled).<br>
+<b><code>auto_awesome</code> (sparkle)</b> = “the AI did/does this”, always qualified by its neighbouring label: tool-ran row, model picker entry, Voice model control. <b><code>terminal</code></b> = text-command surface (slash commands, tool calls, Terminal destination) — never generic navigation; navigation-forward is always <code>chevron_right</code>, disclosure is always <code>expand_more</code>.<br>
+<b>Home:</b> “Late Night” is the time-of-day word greeting (no name/avatar). “Connected · 127.0.0.1:8642” = local Hermes gateway reachable at that address:port. “See all” beside a recent row opens the full Sessions list (§3), it does not expand inline. <b>Voice</b> is a pushed route over Home, so its bottom bar correctly shows no active tab. <b>Settings:</b> §3 shows sample rows only; the 12 sections are the app's existing Settings sections, transcribed from the app at implementation — this spec restructures none of them.<br>
+<b>Kanban:</b> columns are TRIAGE/TODO/IN PROGRESS/DONE with counts; “@agent” names the assigned agent; <code>play_arrow</code> dispatches the card to that agent, <code>archive</code> archives it (same verb as Sessions archive). <b>Terminal:</b> “46×48” = TUI size in columns×rows; hostname/username/path are example content, not production text — only the header chrome is specified here. <b><code>done_all</code></b> = delivered ticks on your own sent message (WhatsApp-style), nothing more.<br>
+<b>Exit condition:</b> this HTML is a throwaway prototype — implementation consumes it, then it is deleted or superseded by in-app screenshots.</p>
+
+<p class="sub" style="margin-top:22px"><b>Unchanged on purpose:</b> voice orb, terminal <kbd>^C</kbd>/<kbd>Esc</kbd>/<kbd>Tab</kbd> text keys, <code>done_all</code> ticks, emoji-picker/reaction content, pin filled/outlined pair.</p>
+<h2>11 · Appendix — optional future implementation step (NOT part of this spec)</h2>
+<p class="sub">Separate decision, needs its own approval and a measured size/latency baseline before judging current R8 stripping insufficient: style pass + disambiguation in existing files; glyphs vendored into a <code>HermesIcons.kt</code> to drop <code>material-icons-extended</code>; raster diet (watermark −336 KB, caduceus −149 KB). No new dependencies, no IA change <i>if</i> adopted. Approving §§1–10 does not approve this appendix.</p>
+</div></body></html>

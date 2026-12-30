@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -35,7 +36,7 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(HermesSpacing.sm))
         Text(
             text = "Send a message or tap a suggestion below.",
             style = MaterialTheme.typography.bodyMedium,
@@ -52,8 +53,8 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
         )
         suggestions.chunked(2).forEach { rowItems ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 4.dp)
+                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
+                modifier = Modifier.padding(vertical = HermesSpacing.xs)
             ) {
                 rowItems.forEach { suggestion ->
                     SuggestionChip(onClick = { onSuggestion(suggestion) }, label = suggestion)
@@ -67,7 +68,7 @@ fun EmptyChatState(onSuggestion: (String) -> Unit = {}) {
 private fun SuggestionChip(onClick: () -> Unit, label: String) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = HermesPrimary.copy(alpha = 0.10f),
         modifier = Modifier
     ) {
@@ -75,7 +76,7 @@ private fun SuggestionChip(onClick: () -> Unit, label: String) {
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = HermesPrimary,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = HermesSpacing.sm)
         )
     }
 }

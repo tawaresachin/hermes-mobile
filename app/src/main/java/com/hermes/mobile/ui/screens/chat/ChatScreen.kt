@@ -1,4 +1,6 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.Manifest
 import android.content.Context
@@ -23,7 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -829,6 +834,48 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** In-place retry: flip the FAILED row back to SENDING and re-run its
+     *  turn on the SAME row (no duplicate user bubble). While another turn
+     *  streams, the retry queues behind it like any queued message.
+     *  shortcut: retry re-sends by uploaded URL when present,
+     *  else by the local attachmentPath persisted on Message (DB v9).
+     *  If both are blank the guard above rejects the retry. */
+    fun retryMessage(msgId: Long) {
+        val sid = _sessionId.value ?: return
+        val msg = _messages.value.firstOrNull { it.id == msgId } ?: return
+        // The tick is transient state: only a genuinely FAILED row retries. An
+        // attachment-only message (blank content) is retryable too — its
+        // attachmentUrl/attachmentType carry the payload.
+        if (msg.status != MessageStatus.FAILED ||
+            (msg.content.isBlank() && msg.attachmentUrl.isNullOrBlank())) return
+        val model = _currentModel.value
+        val provider = providerFor(model)
+        val reply = msg.replyToText?.let { Message(sessionId = sid, role = MessageRole.USER, content = it) }
+        // Flip locally at once so a double-tap cannot enqueue twice.
+        _messages.value = _messages.value.map { if (it.id == msgId) it.copy(status = MessageStatus.SENDING) else it }
+        viewModelScope.launch {
+            try { repository.markMessageSending(msgId) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.w("HermesChat", "retry: markMessageSending($msgId) failed", e) }
+            // Re-resolve a skill invocation exactly like the first send: the
+            // bubble stores the friendly "/skill …" text, but the agent must
+            // receive the expanded prompt. Without this the retry re-sends the
+            // literal command text instead of the skill's invocation prompt.
+            val wire = if (msg.content.trim().startsWith("/")) {
+                val parts = msg.content.trim().removePrefix("/").trim().split(Regex("\\s+"), limit = 2)
+                val cmd = parts.firstOrNull().orEmpty().lowercase()
+                val arg = if (parts.size > 1) parts[1].trim() else ""
+                repository.resolveSkillCommand("/$cmd", arg) ?: msg.content
+            } else msg.content
+            if (_isStreaming.value) {
+                pendingQueue.addLast(QueuedMessage(wire, msg.attachmentUrl, msg.attachmentType, reply, msgId, msg.attachmentPath.orEmpty()))
+                _queuedIds.value = _queuedIds.value + msgId
+            } else {
+                startTurn(sid, wire, msg.attachmentUrl, msg.attachmentType, reply, msgId, model, provider, msg.attachmentPath.orEmpty())
+            }
+        }
+    }
+
     /** Telegram INTERRUPT mode — the Stop button. Asks the SERVER to stop
      * the durable run (POST /v1/runs/{id}/stop): the agent interrupts, the
      * partial persists, the terminal event finalizes the bubble. Clears the
@@ -836,12 +883,26 @@ class ChatViewModel @Inject constructor(
     fun stopStreaming() {
         val sid = _sessionId.value ?: return
         repository.runController.stop(sid)
+        // The operator chose to stop, not to batch-send: the queued messages
+        // never reach the server, so tick them FAILED and persist it — clear()
+        // alone left them stuck on the SENDING tick across resume.
+        val queued = pendingQueue.mapNotNull { it.userMsgId }
         pendingQueue.clear()
         _queuedIds.value = emptySet()
         if (repository.runController.liveTurn(sid) == null) {
             _isStreaming.value = false
             _streamingContent.value = ""
             _toolCalls.value = emptyList()
+        }
+        if (queued.isNotEmpty()) {
+            viewModelScope.launch {
+                try {
+                    queued.forEach { repository.markMessageFailed(it) }
+                    _messages.value = repository.resumeSession(sid)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) { }
+            }
         }
     }
 
@@ -1492,7 +1553,8 @@ data class PendingAttachment(
 )
 @Composable
 fun ChatScreen(
-    paddingValues: PaddingValues
+    paddingValues: PaddingValues,
+    onOpenSessions: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -1528,6 +1590,7 @@ fun ChatScreen(
     val modelsLoading by vm.modelsLoading.collectAsState()
     val selectedModelName by vm.selectedModelName.collectAsState()
     val selectedModelProvider by vm.selectedModelProvider.collectAsState()
+    val chatSessions by vm.allSessions.collectAsState()
     val contextUsed by vm.contextUsed.collectAsState()
     val contextTotal by vm.contextTotal.collectAsState()
     val pendingApproval by vm.pendingApproval.collectAsState()
@@ -1894,7 +1957,7 @@ fun ChatScreen(
             .imePadding()  // Whole chat lifts above the keyboard (Telegram-style)
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // ── Telegram-style top bar ──
+        // ── Chat header: profile, session title + model, disclosure, search, new ──
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface,
@@ -1904,93 +1967,82 @@ fun ChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(modifier = Modifier.width(4.dp))
-                // Hermes logo — the golden Caduceus (circle‑clipped)
-                Image(
-                    painter = painterResource(R.drawable.hermes_caduceus),
-                    contentDescription = "Hermes",
+                val sessionTitle = chatSessions
+                    .firstOrNull { it.id == sessionIdState }
+                    ?.title
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Hermes"
+                Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                // Model chip (tappable — opens model picker)
+                        .background(AccentContainerLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = "Profile",
+                        tint = HermesPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(HermesSpacing.sm))
+                // Title/subtitle chip (tap = model picker); expand_more is disclosure only.
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.small)
                         .clickable {
                             vm.loadModels()
                             showModelPicker = true
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.xs, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Hermes",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = sessionTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        // Single status line: streaming note > provider note > model name
                         Text(
                             text = when {
                                 isStreaming && (streamingContent?.isBlank() == true) ->
                                     turnStatusNote?.takeIf { it.isNotBlank() } ?: ThinkingSubtitle()
-                                selectedModelProvider.isNotBlank() -> "via $selectedModelProvider"
-                                else -> selectedModelName
+                                selectedModelName.isNotBlank() -> selectedModelName
+                                selectedModelProvider.isNotBlank() -> selectedModelProvider
+                                else -> "Model"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = HermesPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        // Token usage line (inside the chip, hides when unknown)
                         if (contextUsed > 0L && contextTotal > 0L) {
                             Text(
                                 text = "${meterFmt(contextUsed)} / ${meterFmt(contextTotal)} tokens",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LightFgMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
                     Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "Select model",
+                        imageVector = Icons.Outlined.ExpandMore,
+                        contentDescription = "Change model",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                // Swarm mode toggle for THIS session (icon-only, vertically
-                // centered — matches the layout before the 8191f9c "header
-                // declutter"). Enabling it on an unconfigured agent offers the
-                // one-time plugin install instead of silently doing nothing.
-                val swarmOn by vm.swarmEnabled.collectAsState()
-                val swarmProbe by vm.swarmProbe.collectAsState()
-                // ON but the last probe said the host cannot run it: keep the
-                // pill muted (the directive is dropped too) rather than
-                // advertising a swarm that would never dispatch.
-                val swarmActive = SwarmGate.shouldSendSwarm(
-                    swarmOn, swarmProbe?.status?.let { it.ready && !it.restartRequired }
-                )
-                IconToggleButton(checked = swarmOn, onCheckedChange = { vm.setSwarmEnabled(it) }) {
-                    Icon(
-                        imageVector = Icons.Filled.Hive,
-                        contentDescription = if (swarmOn && !swarmActive) {
-                            "Swarm mode on, agent not ready"
-                        } else "Swarm mode",
-                        tint = if (swarmActive) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 // Search
                 IconButton(onClick = { showSearch = !showSearch; searchQuery = "" }) {
                     Icon(
-                        imageVector = Icons.Filled.Search,
+                        imageVector = Icons.Outlined.Search,
                         contentDescription = "Search",
                         tint = if (showSearch) HermesPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1998,8 +2050,8 @@ fun ChatScreen(
                 // New chat — creates + opens a fresh session
                 IconButton(onClick = { vm.newChat() }) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "New chat",
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "New",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -2145,7 +2197,7 @@ fun ChatScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
                     action = { TextButton(onClick = { vm.dismissError() }) { Text("Dismiss") } },
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -2163,7 +2215,7 @@ fun ChatScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
                     action = { TextButton(onClick = { vm.dismissSwarmNotice() }) { Text("OK") } },
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -2195,10 +2247,10 @@ fun ChatScreen(
                     modifier = Modifier
                         .fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 8.dp,
-                        end = 8.dp,
-                        top = 2.dp,
-                        bottom = 2.dp
+                        start = HermesSpacing.sm,
+                        end = HermesSpacing.sm,
+                        top = HermesSpacing.xxs,
+                        bottom = HermesSpacing.xxs
                     )
                 ) {
                     // Reversed list: FIRST declared items render at the
@@ -2222,8 +2274,8 @@ fun ChatScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    .padding(horizontal = HermesSpacing.xs, vertical = HermesSpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                             ) {
                                 toolCalls.forEach { toolCall -> ToolCallCard(toolCall = toolCall) }
                             }
@@ -2260,7 +2312,7 @@ fun ChatScreen(
                         // reverseLayout: index grows UPWARD, so the gap toward
                         // the OLDER neighbor (above) is this item's TOP
                         // padding — tight 1dp inside a group, 6dp between
-                        // groups (replaces the old uniform spacedBy(2.dp)).
+                        // groups (replaces the old uniform spacedBy(HermesSpacing.xxs)).
                         Column(
                             Modifier.padding(top = if (isGroupStart) 6.dp else 1.dp)
                         ) {
@@ -2278,6 +2330,11 @@ fun ChatScreen(
                                     imageViewerUrl = url
                                     showImageViewer = url
                                 },
+                                // In-place retry: the VM flips this row FAILED -> SENDING and re-runs its turn (no duplicate bubble).
+                                // An attachment-only message (blank content) is retryable too - its attachmentUrl carries the payload.
+                                onRetry = if (message.status == MessageStatus.FAILED && (message.content.isNotBlank() || !message.attachmentUrl.isNullOrBlank())) {
+                                    { vm.retryMessage(message.id) }
+                                } else null,
                                 onStop = if (
                                     message.role == MessageRole.USER &&
                                     (
@@ -2421,7 +2478,7 @@ fun ChatScreen(
                                         HermesPrimary,
                                         CircleShape
                                     )
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    .padding(horizontal = HermesSpacing.xs, vertical = 1.dp)
                             )
                         }
                     }
@@ -2433,7 +2490,7 @@ fun ChatScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp)
+                .padding(bottom = HermesSpacing.md)
         ) {
             SnackbarHost(hostState = snackbarHostState)
         }
@@ -2489,15 +2546,15 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 12.dp, vertical = 0.dp),
+                    .padding(horizontal = HermesSpacing.md, vertical = 0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LinearProgressIndicator(
                     progress = { fraction },
                     modifier = Modifier
                         .weight(1f)
-                        .height(2.dp)
-                        .clip(RoundedCornerShape(1.dp)),
+                        .height(HermesSpacing.xxs)
+                        .clip(MaterialTheme.shapes.extraSmall),
                     color = meterColor,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
@@ -3145,7 +3202,7 @@ private fun SelectionActionBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -3193,16 +3250,16 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = HermesSpacing.lg, vertical = HermesSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .width(4.dp)
-                .height(32.dp)
-                .background(HermesPrimary, RoundedCornerShape(2.dp))
+                .width(HermesSpacing.xs)
+                .height(HermesSpacing.xxl)
+                .background(HermesPrimary, MaterialTheme.shapes.extraSmall)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Editing your message",
@@ -3224,7 +3281,7 @@ private fun EditBar(message: Message, onCancel: () -> Unit, onSend: () -> Unit) 
                 modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.xs))
         FilledIconButton(
             onClick = onSend,
             modifier = Modifier.size(32.dp),
@@ -3260,7 +3317,7 @@ private fun SwarmSetupDialog(
                     SwarmSetup.installReason(status),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(HermesSpacing.md))
                 Text(
                     "One tap installs it on your agent: hermes-mobile-plugin creates a \"swarm\" " +
                         "worker profile, turns the kanban toolset on for chat sessions and enables the " +
@@ -3279,7 +3336,7 @@ private fun SwarmSetupDialog(
                         strokeWidth = 2.dp,
                         color = HermesPrimary
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 }
                 Text(if (installing) "Setting up…" else "Set up now")
             }
@@ -3314,7 +3371,7 @@ private fun ForwardDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelect(s.id) }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = HermesSpacing.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -3340,11 +3397,11 @@ private fun DatePill(text: String) {
     // fillMaxWidth + centered text: `align` only exists in BoxScope, and
     // this Surface is called from a Column (inside the flipped list item).
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = HermesSpacing.xs)
     ) {
         Text(
             text = text,
@@ -3383,7 +3440,7 @@ private fun ThinkingSubtitle(): String {
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(400, easing = LinearEasing),
+            animation = tween(HermesMotion.durLong, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "dots"
@@ -3428,7 +3485,7 @@ private fun ChatSearchBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -3436,7 +3493,7 @@ private fun ChatSearchBar(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.sm))
         TextField(
             value = query,
             onValueChange = onQueryChange,
@@ -3470,7 +3527,7 @@ private fun ChatSearchBar(
                 text = "${position + 1}/$resultCount",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 8.dp)
+                modifier = Modifier.padding(end = HermesSpacing.sm)
             )
         }
         IconButton(onClick = onClose) {
@@ -3504,7 +3561,7 @@ private fun ImageViewerDialog(url: String, onDismiss: () -> Unit) {
                     contentDescription = "Image viewer",
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(8.dp),
+                        .padding(HermesSpacing.sm),
                     contentScale = ContentScale.Fit
                 )
             }

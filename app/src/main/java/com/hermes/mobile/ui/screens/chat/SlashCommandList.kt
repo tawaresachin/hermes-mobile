@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
 import androidx.compose.animation.*
@@ -107,7 +108,7 @@ fun SlashCommandList(
             1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         LazyColumn(
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = HermesSpacing.xs)
         ) {
             itemsIndexed(capped) { _, cmd ->
                 Surface(
@@ -116,19 +117,19 @@ fun SlashCommandList(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     color = Color.Transparent,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = HermesSpacing.lg, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = cmd.command,
                             fontWeight = FontWeight.SemiBold,
                             color = HermesPrimary,
-                            modifier = Modifier.padding(end = 12.dp)
+                            modifier = Modifier.padding(end = HermesSpacing.md)
                         )
                         Text(
                             text = cmd.description,
@@ -140,7 +141,7 @@ fun SlashCommandList(
                     }
                 }
                 HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = HermesSpacing.lg),
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                 )

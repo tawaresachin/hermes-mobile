@@ -26,6 +26,9 @@ data class Message(
     val attachmentUrl: String? = null,
     val attachmentType: String? = null,
     val attachmentName: String? = null,
+    // Local file path of the attachment, kept so a FAILED retry can re-upload
+    // by path even when the URL was never obtained. Null = URL-only.
+    val attachmentPath: String? = null,
     // Telegram-style reply: text of the quoted message (rendered as a
     // quote chip at the top of the bubble).
     val replyToText: String? = null,

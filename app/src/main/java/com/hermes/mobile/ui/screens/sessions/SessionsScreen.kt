@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.sessions
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -12,6 +13,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.SearchOff
@@ -478,7 +485,7 @@ fun SessionsScreen(
                     snackbarData = data,
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
             }
         },
@@ -603,8 +610,8 @@ private fun SessionsTopBar(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            shape = RoundedCornerShape(16.dp),
+                .padding(horizontal = HermesSpacing.xs),
+            shape = MaterialTheme.shapes.large,
             colors = SearchBarDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             )
@@ -630,8 +637,8 @@ private fun SessionsTopBar(
                 if (archivedCount > 0 || showArchived) {
                     IconButton(onClick = onToggleArchived) {
                         Icon(
-                            imageVector = Icons.Default.AllInbox,
-                            contentDescription = if (showArchived) "Show active sessions" else "Show archived",
+                            imageVector = if (showArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                            contentDescription = if (showArchived) "Unarchive" else "Archive",
                             tint = if (showArchived) HermesPrimary
                                    else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -644,11 +651,11 @@ private fun SessionsTopBar(
                     }
                 }
                 IconButton(onClick = { isSearchActive = true }) {
-                    Icon(Icons.Default.Search, contentDescription = "Search sessions")
+                    Icon(Icons.Outlined.Search, contentDescription = "Search")
                 }
                 // New chat — was hidden in the empty state only.
                 IconButton(onClick = onNewChat) {
-                    Icon(Icons.Default.Add, contentDescription = "New chat")
+                    Icon(Icons.Outlined.Add, contentDescription = "New")
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -681,7 +688,7 @@ private fun SessionsList(
 
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = HermesSpacing.xs),
         modifier = Modifier.fillMaxSize()
     ) {
         itemsIndexed(
@@ -747,7 +754,7 @@ private fun SessionsList(
 
         // Bottom spacer so the last card isn't flush with the nav bar
         item {
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xxl))
         }
     }
 }
@@ -766,7 +773,7 @@ private fun SwipeRowBackground(state: SwipeToDismissBoxState, isArchived: Boolea
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(
                 brush = Brush.horizontalGradient(
                     colors = if (toDelete) listOf(Color.Transparent, tint)
@@ -776,9 +783,9 @@ private fun SwipeRowBackground(state: SwipeToDismissBoxState, isArchived: Boolea
         contentAlignment = if (toDelete) Alignment.CenterEnd else Alignment.CenterStart
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = HermesSpacing.xl),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
         ) {
             Icon(
                 imageVector = if (toDelete) Icons.Default.Delete else Icons.Default.AllInbox,
@@ -817,13 +824,13 @@ private fun StatusBadge(status: String?, source: String?, needsInput: Boolean = 
                     .background(StatusWorking)
             )
             "done" -> Icon(
-                imageVector = Icons.Filled.CheckCircleOutline,
+                imageVector = Icons.Outlined.CheckCircle,
                 contentDescription = "done",
                 tint = StatusDone,
                 modifier = Modifier.size(14.dp)
             )
             "error" -> Icon(
-                imageVector = Icons.Filled.ErrorOutline,
+                imageVector = Icons.Outlined.Error,
                 contentDescription = "error",
                 tint = StatusError,
                 modifier = Modifier.size(14.dp)
@@ -831,10 +838,10 @@ private fun StatusBadge(status: String?, source: String?, needsInput: Boolean = 
             else -> {}
         }
         if (needsInput) {
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.xs))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(WarningAmber.copy(alpha = 0.15f))
                     .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
@@ -858,10 +865,10 @@ private fun StatusBadge(status: String?, source: String?, needsInput: Boolean = 
             else -> null
         }
         if (chip != null && chip != "app") {
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.xs))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.secondaryContainer)
                     .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
@@ -919,7 +926,7 @@ private fun SessionCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = HermesSpacing.lg, vertical = 10.dp)
         ) {
             // ── Telegram-style circular avatar (colored bg + initial) ──
             Box(
@@ -955,7 +962,7 @@ private fun SessionCard(
                         StatusBadge(status = status, source = source, needsInput = needsInput)
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(HermesSpacing.xs))
 
                     // Telegram-style draft indicator: red italic "Draft: …"
                     // shown instead of the message preview when a draft exists.
@@ -968,17 +975,17 @@ private fun SessionCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(HermesSpacing.xs))
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(HermesSpacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Date
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Schedule,
@@ -996,11 +1003,11 @@ private fun SessionCard(
                         // Message count
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Forum,
-                                contentDescription = null,
+                                imageVector = Icons.Outlined.History,
+                                contentDescription = "Past conversations",
                                 modifier = Modifier.size(13.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -1026,7 +1033,7 @@ private fun SessionCard(
                             imageVector = if (isPinned) Icons.Filled.PushPin
                             else Icons.Outlined.PushPin,
                             contentDescription = if (isPinned) "Unpin" else "Pin",
-                            tint = if (isPinned) HermesPrimary
+                            tint = if (isPinned) WarningAmber
                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1063,7 +1070,7 @@ private fun SessionsEmptyState(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.lg))
 
             Text(
                 text = "No matching sessions",
@@ -1084,7 +1091,7 @@ private fun SessionsEmptyState(
             Box(
                 modifier = Modifier
                     .size(120.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(MaterialTheme.shapes.extraLarge)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -1114,11 +1121,11 @@ private fun SessionsEmptyState(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xl))
 
             FilledTonalButton(
                 onClick = onNewChat,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = HermesPrimary.copy(alpha = 0.15f),
                     contentColor = HermesPrimary

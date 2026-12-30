@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -37,7 +38,7 @@ fun StreamingIndicator(color: Color) {
         modifier = Modifier
             .testTag("streaming-indicator")
             .width(6.dp)
-            .height(16.dp)
+            .height(HermesSpacing.lg)
             .background(color.copy(alpha = visible))
     )
 }

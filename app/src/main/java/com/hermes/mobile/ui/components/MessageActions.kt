@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.components
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -61,13 +62,13 @@ fun MessageActionSheet(
 ) {
     val isUser = message.role == MessageRole.USER
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.padding(bottom = HermesSpacing.xl)) {
             // Header: who sent it + timestamp
             Text(
                 text = if (isUser) "Your message" else "Hermes",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.xs)
             )
             Text(
                 text = message.content.ifBlank { "(attachment)" }.take(120),
@@ -77,11 +78,11 @@ fun MessageActionSheet(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.md))
 
             if (onSelect != null) {
                 SheetActionRow(Icons.Filled.CheckCircleOutline, "Select") { onSelect() }
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = HermesSpacing.md))
             }
             SheetActionRow(Icons.Filled.ContentCopy, "Copy") { onCopy() }
             SheetActionRow(Icons.AutoMirrored.Filled.Reply, "Reply") { onReply() }
@@ -91,7 +92,7 @@ fun MessageActionSheet(
             if (onForward != null) {
                 SheetActionRow(Icons.AutoMirrored.Filled.Forward, "Forward") { onForward() }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = HermesSpacing.md))
             if (!isUser && onRegenerate != null) {
                 SheetActionRow(Icons.Filled.Refresh, "Regenerate") { onRegenerate() }
             }
@@ -117,8 +118,8 @@ private fun SheetActionRow(
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.width(24.dp))
-        Spacer(modifier = Modifier.width(16.dp))
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.width(HermesSpacing.xl))
+        Spacer(modifier = Modifier.width(HermesSpacing.lg))
         Text(text = label, style = MaterialTheme.typography.bodyLarge, color = tint)
     }
 }
@@ -135,12 +136,12 @@ fun AttachSheet(
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.padding(bottom = HermesSpacing.xl)) {
             Text(
                 text = "Attach",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = HermesSpacing.sm)
             )
             SheetActionRow(Icons.Filled.PhotoCamera, "Camera") { onCamera() }
             SheetActionRow(Icons.Filled.PhotoLibrary, "Gallery") { onGallery() }
@@ -161,13 +162,13 @@ fun ReplyBar(
     val isUser = message.role == MessageRole.USER
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = HermesSpacing.md, vertical = 6.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -192,7 +193,7 @@ fun ReplyBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.sm))
             // 20dp was a thin strip in the reply bar; IconButton keeps the
             // platform's 48dp minimum target.
             IconButton(onClick = onCancel, modifier = Modifier.size(36.dp)) {

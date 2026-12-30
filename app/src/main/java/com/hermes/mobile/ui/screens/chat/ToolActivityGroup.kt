@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.screens.chat
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -46,24 +47,24 @@ fun ToolActivityGroup(jsonLines: String) {
     // the prose answer, like IDE fold regions.
     val shown = if (expanded) lines else lines.take(2)
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = HermesPrimary.copy(alpha = 0.07f),
         border = androidx.compose.foundation.BorderStroke(
             1.dp, HermesPrimary.copy(alpha = 0.16f)),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 2.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .padding(bottom = HermesSpacing.xxs)
+            .clip(MaterialTheme.shapes.small)
             .clickable { expanded = !expanded }
     ) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 26.dp, top = 4.dp, bottom = 4.dp)) {
+        Column(modifier = Modifier.padding(start = 10.dp, end = 26.dp, top = HermesSpacing.xs, bottom = HermesSpacing.xs)) {
             if (!expanded && lines.size > 2) {
                 Text(
                     text = "Agent work · ${lines.size} steps",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = HermesPrimary,
-                    modifier = Modifier.padding(bottom = 2.dp)
+                    modifier = Modifier.padding(bottom = HermesSpacing.xxs)
                 )
             }
             shown.forEach { line ->
@@ -112,7 +113,7 @@ fun ToolActivityGroup(jsonLines: String) {
                     text = if (!expanded) "show all ${lines.size} steps" else "collapse",
                     style = MaterialTheme.typography.labelSmall,
                     color = HermesPrimary.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = HermesSpacing.xxs)
                 )
             }
         }

@@ -1,6 +1,9 @@
 package com.hermes.mobile.ui.screens.home
+import com.hermes.mobile.ui.theme.HermesSpacing
+import com.hermes.mobile.ui.theme.HermesMotion
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -41,16 +44,26 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.ViewKanban
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,6 +102,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +115,7 @@ import com.hermes.mobile.data.model.Session
 import com.hermes.mobile.data.local.HomeUiStore
 import com.hermes.mobile.data.repository.HermesRepository
 import com.hermes.mobile.ui.components.HermesWatermark
+import com.hermes.mobile.ui.theme.AccentContainerLight
 import com.hermes.mobile.ui.theme.ErrorRed
 import com.hermes.mobile.ui.theme.HermesAccent
 import com.hermes.mobile.ui.theme.HermesPrimary
@@ -122,31 +137,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
-
-// ─── Drawer geometry (right-edge feature drawer overlay) ───
-private const val DRAWER_WIDTH_DP = 280
-private const val MENU_ACTION_GUARD_MS = 250L
-
-/** The tap that opens the drawer must not also fire New chat or a drawer
- *  item: the overlay is composed during that gesture and can be re-hit-
- *  tested for its release. Actions are ignored for one short window after
- *  opening. */
-internal class MenuActionGate(
-    private val guardMs: Long = MENU_ACTION_GUARD_MS,
-    private val clock: () -> Long = { SystemClock.uptimeMillis() }
-) {
-    private var blockedUntil = 0L
-
-    fun arm() { blockedUntil = clock() + guardMs }
-    fun ready(): Boolean = clock() >= blockedUntil
-    fun run(action: () -> Unit) { if (ready()) action() }
-}
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 // ─── UI State ───
 
 data class HomeUiState(
     val greeting: String = "Good Morning",
-    val greetingEmoji: String = "🌅",
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val connectionLatency: Long = 0L,
     val serverBaseUrl: String = "",
@@ -155,8 +153,6 @@ data class HomeUiState(
     val sessions: List<Session> = emptyList(),
     /** Full server-synced count; [sessions] is capped to the recent 10. */
     val sessionTotal: Int = 0,
-    /** Agent-side Kanban mode — gates the drawer entry (server truth, polled). */
-    val kanbanEnabled: Boolean = false
 )
 
 // ─── ViewModel ───
@@ -189,7 +185,6 @@ class HomeViewModel @Inject constructor(
         observeSessions()
         updateGreeting()
         checkConnection()
-        refreshKanbanMode()
         // Poll connection every 5s when not connected
         viewModelScope.launch {
             while (isActive) {
@@ -198,21 +193,6 @@ class HomeViewModel @Inject constructor(
                 if (current != ConnectionStatus.CONNECTED) {
                     checkConnection()
                 }
-                refreshKanbanMode()
-            }
-        }
-    }
-
-    /** Kanban is an agent-side switch; poll it so the Home drawer entry
-     * appears/disappears without a Settings round-trip. */
-    fun refreshKanbanMode() {
-        viewModelScope.launch {
-            val res = repository.kanbanMode()
-            val enabled = res.body?.optBoolean("ok", false) == true &&
-                res.body?.optBoolean("available", true) == true &&
-                res.body?.optBoolean("enabled", false) == true
-            if (_uiState.value.kanbanEnabled != enabled) {
-                _uiState.update { it.copy(kanbanEnabled = enabled) }
             }
         }
     }
@@ -229,14 +209,14 @@ class HomeViewModel @Inject constructor(
 
     private fun updateGreeting() {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val (greeting, emoji) = when (hour) {
-            in 0..4 -> "Late Night" to "🌙"
-            in 5..11 -> "Good Morning" to "🌅"
-            in 12..16 -> "Good Afternoon" to "☀️"
-            in 17..20 -> "Good Evening" to "🌆"
-            else -> "Good Night" to "🌙"
+        val greeting = when (hour) {
+            in 0..4 -> "Late Night"
+            in 5..11 -> "Good Morning"
+            in 12..16 -> "Good Afternoon"
+            in 17..20 -> "Good Evening"
+            else -> "Good Night"
         }
-        _uiState.update { state -> state.copy(greeting = greeting, greetingEmoji = emoji) }
+        _uiState.update { state -> state.copy(greeting = greeting) }
     }
 
     fun checkConnection() {
@@ -365,44 +345,23 @@ fun HomeScreen(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
         HermesWatermark()
-        val context = LocalContext.current
-        // Feature drawer state: CLOSED by default (HomeUiStore),
-        // remembered across restarts; an item tap or scrim tap
-        // auto-collapses it.
-        var panelOpen by remember { mutableStateOf(HomeUiStore.panelOpen(context)) }
-        val menuGate = remember { MenuActionGate() }
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = HermesSpacing.lg)
         ) {
-            // ── Fixed header (Telegram-style: title + status line) ──
             HomeHeader(
                 greeting = uiState.greeting,
-                emoji = uiState.greetingEmoji,
                 status = uiState.connectionStatus,
                 serverUrl = uiState.serverBaseUrl,
-                latency = uiState.connectionLatency,
-                onRefresh = { viewModel.refreshConnection() },
-                panelOpen = panelOpen,
-                onTogglePanel = {
-                    if (!panelOpen) menuGate.arm()
-                    panelOpen = !panelOpen
-                    HomeUiStore.setPanelOpen(context, panelOpen)
-                },
-                onNewChat = { menuGate.run { viewModel.createNewSession(onCreated = onNavigateToChat) } },
-                newChatEnabled = !uiState.isLoading
+                onRefresh = { viewModel.refreshConnection() }
             )
 
-            // (the feature drawer is rendered as an opaque overlay in
-            //  the outer BoxScope — see below)
-
-            // ── Error surface (e.g. session creation failure) ──
             uiState.error?.let { err ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp),
+                        .padding(start = 20.dp, end = HermesSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -411,7 +370,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(vertical = 4.dp)
+                            .padding(vertical = HermesSpacing.xs)
                     )
                     IconButton(
                         onClick = { viewModel.clearError() },
@@ -427,15 +386,22 @@ fun HomeScreen(
                 }
             }
 
-            // ── Scrollable: recent sessions list ──
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = 12.dp,
-                    bottom = 24.dp
+                    top = HermesSpacing.md,
+                    bottom = HermesSpacing.xl
                 )
             ) {
-                // ── Recent Sessions ──
+                item(key = "feature_pills") {
+                    HomeFeaturePills(
+                        onNavigateToVoice = onNavigateToVoice,
+                        onNavigateToSessions = onNavigateToSessions,
+                        onNavigateToTerminal = onNavigateToTerminal,
+                        onNavigateToKanban = onNavigateToKanban
+                    )
+                }
+
                 item(key = "recent_header") {
                     RecentSessionsHeader(
                         sessionCount = uiState.sessionTotal,
@@ -460,7 +426,6 @@ fun HomeScreen(
                             onRename = { renameTarget = session },
                             onMenuDelete = { deleteTarget = session }
                         )
-                        // Telegram-style thin divider between rows
                         if (index < uiState.sessions.lastIndex) {
                             HorizontalDivider(
                                 thickness = 0.5.dp,
@@ -472,45 +437,6 @@ fun HomeScreen(
                 }
             }
         }
-        }
-
-        // ── Feature drawer overlay: slides in from the right edge,
-        // full height (top to bottom), fully OPAQUE — no scrim, no
-        // shadow, no alpha. The surroundings keep their normal color;
-        // only the panel's own solid surface is added.
-        //
-        // Composed ONLY while open (or mid close-animation, while the
-        // slide hasn't finished). A closed drawer leaves no overlay
-        // node behind, so it can never intercept Home taps.
-        // (Lives in the outer BoxScope: .align is a BoxScope modifier,
-        // and panelOpen/context are declared here.)
-        val slideX by animateDpAsState(
-            targetValue = if (panelOpen) 0.dp else DRAWER_WIDTH_DP.dp,
-            animationSpec = tween(200),
-            label = "drawerX"
-        )
-
-        if (panelOpen || slideX < DRAWER_WIDTH_DP.dp) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .fillMaxHeight()
-                    .width(DRAWER_WIDTH_DP.dp)
-                    .offset(x = slideX)
-            ) {
-                val closeDrawer = {
-                    panelOpen = false
-                    HomeUiStore.setPanelOpen(context, false)
-                }
-                FeatureDrawerCard(
-                    onDismiss = { menuGate.run(closeDrawer) },
-                    onVoiceInput = { menuGate.run { closeDrawer(); onNavigateToVoice() } },
-                    onResumeSession = { menuGate.run { closeDrawer(); onNavigateToSessions() } },
-                    onTerminal = { menuGate.run { closeDrawer(); onNavigateToTerminal() } },
-                    kanbanEnabled = uiState.kanbanEnabled,
-                    onKanban = { menuGate.run { closeDrawer(); onNavigateToKanban() } }
-                )
-            }
         }
         }
 
@@ -548,112 +474,62 @@ fun HomeScreen(
     }
 }
 
-// ─── Compact Home Header (greeting + connection line) ───
+// ─── Home header (word-only greeting + status line) ───
 
 @Composable
 internal fun HomeHeader(
     greeting: String,
-    emoji: String,
     status: ConnectionStatus,
     serverUrl: String,
-    latency: Long,
-    onRefresh: () -> Unit,
-    panelOpen: Boolean,
-    onTogglePanel: () -> Unit,
-    onNewChat: () -> Unit,
-    newChatEnabled: Boolean
+    onRefresh: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Greeting row with the actions cluster on the trailing edge:
-        // [ + new chat ] [ hamburger ] — standard top-right menu mental
-        // model; New chat is a distinct plus icon, not a menu item.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "$emoji $greeting",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Hermes Mobile",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // M3's IconButton takes no contentDescription; an Icon with a
-            // non-null description inside the button merges into the
-            // button's accessibility label automatically.
-            IconButton(onClick = onNewChat, enabled = newChatEnabled) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "New chat",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            IconButton(onClick = onTogglePanel) {
-                Icon(
-                    imageVector = if (panelOpen) Icons.Filled.Close else Icons.Filled.Menu,
-                    contentDescription = if (panelOpen) "Close features menu" else "Open features menu",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+        Text(
+            text = greeting,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(top = HermesSpacing.lg)
+        )
+        Spacer(modifier = Modifier.height(HermesSpacing.xs))
+
+        val (icon, tint, statusText) = when (status) {
+            ConnectionStatus.CONNECTED -> Triple(
+                Icons.Outlined.CheckCircle, SuccessGreen,
+                "Connected · ${serverHost(serverUrl)}"
+            )
+            ConnectionStatus.CONNECTING -> Triple(
+                Icons.Outlined.Sync, MaterialTheme.colorScheme.onSurfaceVariant,
+                "Connecting…"
+            )
+            ConnectionStatus.DISCONNECTED -> Triple(
+                Icons.Outlined.ErrorOutline, MaterialTheme.colorScheme.onSurfaceVariant,
+                "Disconnected"
+            )
+            ConnectionStatus.ERROR -> Triple(
+                Icons.Outlined.ErrorOutline, ErrorRed,
+                if (serverUrl.isBlank()) "Connection Error" else "Can't reach ${serverHost(serverUrl)}"
+            )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Slim connection line (tap to refresh) — no hero card.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .clickable(onClick = onRefresh)
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = HermesSpacing.xs, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val dotColor = when (status) {
-                ConnectionStatus.CONNECTED -> SuccessGreen
-                ConnectionStatus.CONNECTING -> WarningAmber
-                ConnectionStatus.DISCONNECTED -> MaterialTheme.colorScheme.onSurfaceVariant
-                ConnectionStatus.ERROR -> ErrorRed
-            }
-            val statusText = when (status) {
-                ConnectionStatus.CONNECTED -> "Connected"
-                ConnectionStatus.CONNECTING -> "Connecting…"
-                ConnectionStatus.DISCONNECTED -> "Disconnected"
-                ConnectionStatus.ERROR -> if (serverUrl.isBlank()) "Connection Error" else "Can't reach $serverUrl"
-            }
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = statusText,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (status == ConnectionStatus.CONNECTED) SuccessGreen
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (status == ConnectionStatus.CONNECTED) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "· ${latency}ms",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = serverUrl.ifBlank { "Not configured" },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -661,117 +537,107 @@ internal fun HomeHeader(
     }
 }
 
-// ─── Feature drawer card: opaque, full-height, right edge.
-// One solid surface in the page's own background color — no scrim,
-// no dimming, no shadow, no alpha. Slides in horizontally.
-// Dismisses via its own top-right close button (with no scrim there
-// is no "tap outside", and the panel's top edge covers the header's
-// hamburger, so this button is required).
-// New features = one more FeaturePill row in this Column.
+private fun serverHost(url: String): String =
+    url.removePrefix("https://").removePrefix("http://").trimEnd('/')
 
+/** The four Home entries (not tabs), folded into one expandable card. */
 @Composable
-internal fun FeatureDrawerCard(
-    onDismiss: () -> Unit,
-    onVoiceInput: () -> Unit,
-    onResumeSession: () -> Unit,
-    onTerminal: () -> Unit,
-    kanbanEnabled: Boolean = false,
-    onKanban: () -> Unit = {}
+internal fun HomeFeaturePills(
+    onNavigateToVoice: () -> Unit,
+    onNavigateToSessions: () -> Unit,
+    onNavigateToTerminal: () -> Unit,
+    onNavigateToKanban: () -> Unit
 ) {
-    // Opaque and uniform: exactly the page surface color, 100% alpha.
-    Surface(
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Column(
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.md)) {
+        // Header with expand/collapse toggle
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp)
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                .padding(vertical = HermesSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Close button: top-right of the panel itself.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+            Text(
+                text = "Features",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Icon(
+                imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // 2x2 grid of feature cards, revealed on expand.
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(top = HermesSpacing.xs, bottom = HermesSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Close menu"
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
+                    HomeFeatureCard(Icons.Outlined.Mic, "Voice", onNavigateToVoice, Modifier.weight(1f))
+                    HomeFeatureCard(Icons.Outlined.History, "Sessions", onNavigateToSessions, Modifier.weight(1f))
                 }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            // Telegram-style glass tints: each row its own accent
-            // (translucent over the opaque panel surface).
-            FeaturePill(Icons.Filled.Mic, "Voice", onVoiceInput,
-                accent = Color(0xFF1A73E8))
-            Spacer(modifier = Modifier.height(10.dp))
-            FeaturePill(Icons.Filled.History, "Sessions", onResumeSession,
-                accent = Color(0xFF0F9D58))
-            Spacer(modifier = Modifier.height(10.dp))
-            FeaturePill(Icons.Filled.Terminal, "Terminal", onTerminal,
-                accent = Color(0xFFE8710A))
-            // Kanban is an opt-in agent feature: only show the entry once the
-            // Settings toggle has actually enabled it on the server.
-            if (kanbanEnabled) {
-                Spacer(modifier = Modifier.height(10.dp))
-                FeaturePill(Icons.Filled.Dashboard, "Kanban", onKanban,
-                    accent = Color(0xFF6366F1))
+                Row(horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
+                    HomeFeatureCard(Icons.Outlined.Terminal, "Terminal", onNavigateToTerminal, Modifier.weight(1f))
+                    HomeFeatureCard(Icons.Outlined.ViewKanban, "Kanban", onNavigateToKanban, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-/** Vertical menu item — full width, 44dp touch target, icon + label +
- * chevron. Telegram-style glass: the accent tints the row background
- * (translucent) and the icon, over the opaque panel surface. */
+/** One tile in the Features grid: accent icon chip over the label, outlined card. */
 @Composable
-private fun FeaturePill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun HomeFeatureCard(
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    accent: Color
+    modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        // Glass: translucent accent over the opaque panel — the
-        // panel's solid background is what keeps the result uniform.
-        color = accent.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxWidth()
+                .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(HermesPrimary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = HermesPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-                maxLines = 1
-            )
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = accent.copy(alpha = 0.6f),
-                modifier = Modifier.size(16.dp)
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
-
 
 // ─── Recent Sessions Header ───
 
@@ -789,7 +655,7 @@ private fun RecentSessionsHeader(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier.padding(top = HermesSpacing.md)
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -798,14 +664,14 @@ private fun RecentSessionsHeader(
             text = "$sessionCount total",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 2.dp)
+            modifier = Modifier.padding(end = HermesSpacing.xxs)
         )
 
         // Clickable "See all" instead of IconButton to avoid min-size clipping
         Row(
             modifier = Modifier
                 .clickable(onClick = onSeeAll)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = HermesSpacing.xs, vertical = HermesSpacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -814,7 +680,7 @@ private fun RecentSessionsHeader(
                 color = HermesPrimary,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.width(2.dp))
+            Spacer(modifier = Modifier.width(HermesSpacing.xxs))
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,
                 contentDescription = "See all",
@@ -831,13 +697,13 @@ private fun RecentSessionsHeader(
 private fun EmptySessionsPlaceholder() {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(HermesSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -846,14 +712,14 @@ private fun EmptySessionsPlaceholder() {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(48.dp)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.lg))
             Text(
                 text = "No recent sessions",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xs))
             Text(
                 text = "Start a new chat or resume a previous one",
                 style = MaterialTheme.typography.bodySmall,
@@ -901,21 +767,21 @@ private fun SwipeableSessionItem(
                 } else {
                     Color.Transparent
                 },
-                animationSpec = tween(300),
+                animationSpec = tween(HermesMotion.durMedium),
                 label = "dismissBgColor"
             )
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .background(bgColor)
-                    .padding(end = 24.dp),
+                    .padding(end = HermesSpacing.xl),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 val scale by animateFloatAsState(
                     targetValue = if (dismissValue == SwipeToDismissBoxValue.EndToStart) 1.2f else 1f,
-                    animationSpec = tween(300),
+                    animationSpec = tween(HermesMotion.durMedium),
                     label = "deleteIconScale"
                 )
                 Icon(
@@ -982,22 +848,22 @@ private fun SessionItem(
             // the trailing timestamp even at rest.
             .background(MaterialTheme.colorScheme.background)
             .combinedClickable(onClick = onClick, onLongClick = onRename)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Telegram-style circular avatar (colored bg + initial)
+        // Circular avatar with the chat-bubble glyph in accent
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(HermesPrimary),
+                .background(AccentContainerLight),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = titleText.take(1).uppercase(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
+            Icon(
+                imageVector = Icons.Outlined.ChatBubbleOutline,
+                contentDescription = null,
+                tint = HermesPrimary,
+                modifier = Modifier.size(20.dp)
             )
         }
 
@@ -1013,7 +879,7 @@ private fun SessionItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.xxs))
             Text(
                 text = preview,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1030,7 +896,7 @@ private fun SessionItem(
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(HermesSpacing.xs))
 
         // Discoverable actions: swipe-to-delete has no affordance of its own.
         Box {

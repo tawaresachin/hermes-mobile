@@ -1,4 +1,5 @@
 package com.hermes.mobile.ui.components
+import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -7,12 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +28,7 @@ import com.hermes.mobile.data.local.ModelFavoritesStore
 import com.hermes.mobile.data.model.ModelInfo
 import com.hermes.mobile.ui.theme.HermesPrimary
 import com.hermes.mobile.ui.theme.SuccessGreen
+import com.hermes.mobile.ui.theme.WarningAmber
 
 private const val PICKER_PREFS = "hermes_model_picker"
 private const val KEY_ALL_MODELS = "all_models"
@@ -134,7 +134,7 @@ fun ModelPickerSheetWithContext(
         onDismissRequest = onDismiss,
         modifier = Modifier.fillMaxHeight(0.85f)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = HermesSpacing.lg)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -153,10 +153,10 @@ fun ModelPickerSheetWithContext(
                 Switch(
                     checked = global,
                     onCheckedChange = { global = it },
-                    modifier = Modifier.padding(start = 4.dp)
+                    modifier = Modifier.padding(start = HermesSpacing.xs)
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -170,31 +170,31 @@ fun ModelPickerSheetWithContext(
                     checked = showAllModels,
                     onCheckedChange = { setViewMode(it) },
                     modifier = Modifier
-                        .padding(start = 4.dp)
+                        .padding(start = HermesSpacing.xs)
                         .semantics { contentDescription = "All Models mode" },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = HermesPrimary,
                         checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
                     )
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(HermesSpacing.sm))
                 Text(
                     text = if (showAllModels) "Showing: all models (flat)" else "Showing: grouped by provider",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.sm))
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search models…") },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null)
+                    Icon(Icons.Outlined.Search, contentDescription = null)
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -202,10 +202,10 @@ fun ModelPickerSheetWithContext(
                     unfocusedBorderColor = Color.Transparent,
                 )
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.sm))
             if (modelsLoading) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    modifier = Modifier.fillMaxWidth().padding(HermesSpacing.xxl),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(32.dp))
@@ -224,17 +224,17 @@ fun ModelPickerSheetWithContext(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = HermesSpacing.sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     Icons.Filled.Star,
                                     contentDescription = null,
-                                    tint = HermesPrimary,
+                                    tint = WarningAmber,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(HermesSpacing.sm))
                                 Text(
                                     text = "Favorites",
                                     style = MaterialTheme.typography.titleMedium,
@@ -274,11 +274,11 @@ fun ModelPickerSheetWithContext(
                             .forEach { (provider, models) ->
                                 item(key = "provider_$provider") {
                                     Surface(
-                                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
                                         color = Color.Transparent
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.xs),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
@@ -287,7 +287,7 @@ fun ModelPickerSheetWithContext(
                                                 fontWeight = FontWeight.Bold,
                                                 color = HermesPrimary
                                             )
-                                            Spacer(Modifier.width(8.dp))
+                                            Spacer(Modifier.width(HermesSpacing.sm))
                                             Text(
                                                 text = "${models.size} models",
                                                 style = MaterialTheme.typography.labelSmall,
@@ -309,7 +309,7 @@ fun ModelPickerSheetWithContext(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(HermesSpacing.lg))
         }
     }
 }
@@ -331,7 +331,7 @@ private fun ModelPickerItem(
     Surface(
         onClick = onSelect,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = if (isCurrent)
             HermesPrimary.copy(alpha = 0.1f)
         else Color.Transparent
@@ -339,27 +339,9 @@ private fun ModelPickerItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = HermesSpacing.md, vertical = HermesSpacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (model.isVision) {
-                Icon(
-                    Icons.Filled.Visibility,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else if (model.isFree) {
-                Icon(
-                    Icons.Filled.LockOpen,
-                    contentDescription = "Free",
-                    tint = SuccessGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-            } else {
-                Box(modifier = Modifier.size(18.dp))
-            }
-            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = model.name,
@@ -380,22 +362,43 @@ private fun ModelPickerItem(
                 }
             }
 
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-                    contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
-                    tint = HermesPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
+            if (model.isVision) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = HermesPrimary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "Vision",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HermesPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
             }
 
             if (isCurrent) {
-                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = "Current",
+                    Icons.Outlined.CheckCircle,
+                    contentDescription = null,
                     tint = HermesPrimary,
                     modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = "Selected",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HermesPrimary
+                )
+            }
+
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                    contentDescription = if (isFavorite) "Unfavorite" else "Favorite",
+                    tint = if (isFavorite) WarningAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
