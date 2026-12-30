@@ -298,17 +298,16 @@ class VoiceViewModel @Inject constructor(
     }
 
     /**
-     * Synthesise text to audio via the TTS endpoint using the current model.
+     * Synthesise text to audio via the TTS endpoint. The gateway speaks with its configured default voice; the chat model is not a TTS profile.
      */
     fun speak(
         text: String,
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit = {},
     ) {
-        val model = _currentModel.value
         viewModelScope.launch {
             try {
-                val dataUrl = audioRepo.speakToDataUrl(text, model = model)
+                val dataUrl = audioRepo.speakToDataUrl(text)
                 onSuccess(dataUrl)
             } catch (ce: CancellationException) {
                 throw ce
