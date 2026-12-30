@@ -537,8 +537,7 @@ internal fun HomeHeader(
 private fun serverHost(url: String): String =
     url.removePrefix("https://").removePrefix("http://").trimEnd('/')
 
-/** Outlined feature pills: the four Home entries (not tabs). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** The four Home entries (not tabs), folded into one expandable card. */
 @Composable
 internal fun HomeFeaturePills(
     onNavigateToVoice: () -> Unit,
@@ -546,13 +545,9 @@ internal fun HomeFeaturePills(
     onNavigateToTerminal: () -> Unit,
     onNavigateToKanban: () -> Unit
 ) {
-    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = HermesSpacing.md)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.md)) {
         // Header with expand/collapse toggle
         Row(
             modifier = Modifier
@@ -575,56 +570,70 @@ internal fun HomeFeaturePills(
             )
         }
 
-        // Expandable content
+        // 2x2 grid of feature cards, revealed on expand.
         AnimatedVisibility(visible = expanded) {
-            androidx.compose.foundation.layout.FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = HermesSpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm),
+            Column(
+                modifier = Modifier.padding(top = HermesSpacing.xs, bottom = HermesSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
             ) {
-                HomeFeaturePill(Icons.Outlined.Mic, "Voice", onNavigateToVoice)
-                HomeFeaturePill(Icons.Outlined.History, "Sessions", onNavigateToSessions)
-                HomeFeaturePill(Icons.Outlined.Terminal, "Terminal", onNavigateToTerminal)
-                HomeFeaturePill(Icons.Outlined.ViewKanban, "Kanban", onNavigateToKanban)
+                Row(horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
+                    HomeFeatureCard(Icons.Outlined.Mic, "Voice", onNavigateToVoice, Modifier.weight(1f))
+                    HomeFeatureCard(Icons.Outlined.History, "Sessions", onNavigateToSessions, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)) {
+                    HomeFeatureCard(Icons.Outlined.Terminal, "Terminal", onNavigateToTerminal, Modifier.weight(1f))
+                    HomeFeatureCard(Icons.Outlined.ViewKanban, "Kanban", onNavigateToKanban, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
+/** One tile in the Features grid: accent icon chip over the label, outlined card. */
 @Composable
-private fun HomeFeaturePill(
+private fun HomeFeatureCard(
     icon: ImageVector,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = HermesSpacing.md, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(HermesSpacing.sm)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HermesSpacing.sm, vertical = HermesSpacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(HermesPrimary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = HermesPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
-
 
 // ─── Recent Sessions Header ───
 
