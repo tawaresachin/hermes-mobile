@@ -22,6 +22,14 @@ class WakeCoordinatorTest {
     }
 
     @Test
+    fun `voice in front consumes the wake on the orb`() {
+        val c = WakeCoordinator()
+        c.onSurfaceChanged(WakeSurface.Voice)
+        assertEquals(WakeDisposition.HandleInVoice, c.decide(enabled = true, foreground = true))
+        assertEquals(WakeDisposition.HandleInVoice, c.decide(enabled = true, foreground = false))
+    }
+
+    @Test
     fun `foreground outside chat navigates to chat`() {
         val c = WakeCoordinator()
         assertEquals(WakeDisposition.OpenChat, c.decide(enabled = true, foreground = true))

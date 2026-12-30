@@ -4,7 +4,7 @@ package com.hermes.mobile.wake
  * Where a wake event may be delivered. The UI reports this from its current
  * destination so a wake is never consumed by a screen that cannot act on it.
  */
-enum class WakeSurface { Chat, Elsewhere }
+enum class WakeSurface { Chat, Voice, Elsewhere }
 
 /** Pure decision for one wake event, independent of Android UI or context. */
 enum class WakeDisposition {
@@ -12,7 +12,9 @@ enum class WakeDisposition {
     Ignore,
     /** Chat is already visible; it consumes the pending wake itself. */
     HandleInChat,
-    /** App is foreground but Chat is not visible — navigate to Chat. */
+    /** Voice is already visible; it consumes the wake on the orb. */
+    HandleInVoice,
+    /** App is foreground but neither Chat nor Voice is visible — navigate to Chat. */
     OpenChat,
     /** App is in the background — raise a full-screen alert and wait for a tap. */
     ShowAlert,
@@ -33,6 +35,7 @@ class WakeCoordinator {
     fun decide(enabled: Boolean, foreground: Boolean): WakeDisposition = when {
         !enabled -> WakeDisposition.Ignore
         surface == WakeSurface.Chat -> WakeDisposition.HandleInChat
+        surface == WakeSurface.Voice -> WakeDisposition.HandleInVoice
         foreground -> WakeDisposition.OpenChat
         else -> WakeDisposition.ShowAlert
     }

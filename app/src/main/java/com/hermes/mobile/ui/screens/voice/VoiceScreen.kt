@@ -61,6 +61,7 @@ import com.hermes.mobile.ui.components.ModelPickerSheet
 import com.hermes.mobile.ui.components.ModelPickerSheetWithContext
 import com.hermes.mobile.ui.screens.chat.ApprovalCard
 import com.hermes.mobile.ui.theme.HermesPrimary
+import com.hermes.mobile.wake.WakeWordBus
 import com.hermes.mobile.wake.WakeWordService
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -107,6 +108,26 @@ fun VoiceScreen() {
         ) == PackageManager.PERMISSION_GRANTED
         if (granted) vm.startConversation()
         else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    // One handler for both the orb tap and a "Hey Hermes" wake while this
+    // screen is showing: start (or interrupt) exactly what the tap does.
+    val orbTap: () -> Unit = {
+        when (convPhase) {
+            ConversationPhase.Speaking -> vm.interruptPlayback()
+            ConversationPhase.Off -> beginConversation()
+            else -> Unit
+        }
+    }
+
+    // The global coordinator routes a wake here when Voice is the visible
+    // surface; consume it like a tap so the two entry points never diverge.
+    val voiceWakeCount by WakeWordBus.voiceWakes.collectAsState()
+    LaunchedEffect(voiceWakeCount) {
+        if (voiceWakeCount > 0L) {
+            WakeWordBus.consumeVoiceWake()
+            orbTap()
+        }
     }
 
     val capture = remember {
@@ -167,7 +188,7 @@ fun VoiceScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF000000))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         TopAppBar(
             // Outer NavHost padding already reserves the status bar; the
@@ -194,9 +215,9 @@ fun VoiceScreen() {
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color(0xFF000000),
-                titleContentColor = Color(0xFFE2E7FC),
-                actionIconContentColor = Color(0xFFE2E7FC)
+                containerColor = MaterialTheme.colorScheme.background,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface
             )
         )
 
@@ -206,7 +227,7 @@ fun VoiceScreen() {
                 .fillMaxWidth()
                 .padding(horizontal = HermesSpacing.lg, vertical = 6.dp)
                 .clip(MaterialTheme.shapes.medium)
-                .background(Color(0xFF12141C))
+                .background(MaterialTheme.colorScheme.surface)
                 .clickable { showSessionSheet = true }
                 .padding(horizontal = HermesSpacing.md, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -300,18 +321,12 @@ fun VoiceScreen() {
                 .padding(bottom = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Full-bleed black surface: the glass sphere floats on the screen
-            // itself, with no card or stage rectangle behind it.
+            // The glass sphere floats on the themed screen itself, with no
+            // card or stage rectangle behind it.
             ConversationOrb(
                 phase = convPhase,
                 level = convLevel,
-                onTap = {
-                    when (convPhase) {
-                        ConversationPhase.Speaking -> vm.interruptPlayback()
-                        ConversationPhase.Off -> beginConversation()
-                        else -> Unit
-                    }
-                },
+                onTap = orbTap,
             )
             Spacer(modifier = Modifier.height(14.dp))
             Text(
@@ -495,11 +510,6 @@ private val HIGHLIGHT_STOPS = arrayOf(
     0.55f to Color(0xFFF4F7FF).copy(alpha = 0.10f),
     1.00f to Color(0xFFF4F7FF).copy(alpha = 0f),
 )
-private val FEATHER_STOPS = arrayOf(
-    0.00f to Color.Transparent,
-    0.97f to Color.Transparent,
-    1.00f to Color.Black,
-)
 
 /** One drifting cloud: position/radius are fractions of the sphere radius.
  * Colours are built once, not on every draw frame. */
@@ -550,6 +560,10 @@ private fun ConversationOrb(
         onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
     val animate = !reduceMotion && phase != ConversationPhase.Paused
+    // The orb's edge feathers into this, so it reads as floating on the
+    // app's actual backdrop (paper in light theme, ink in dark) instead
+    // of a black-on-paper halo.
+    val orbBackdrop = MaterialTheme.colorScheme.background
     val transition = rememberInfiniteTransition(label = "orb")
     // One scalar drives every cloud; its period is 12 s, individual blobs
     // use different speed multipliers for roughly 8-14 s cycles.
@@ -566,6 +580,14 @@ private fun ConversationOrb(
         animationSpec = infiniteRepeatable(tween(2_500, easing = LinearEasing), RepeatMode.Reverse),
         label = "orb-breathe",
     )
+    // Speaking has no mic level to follow: a ~0.7 s pulse stands in for the
+    // voice, so the orb visibly answers while the reply plays.
+    val speakPulse by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Reverse),
+        label = "orb-speak-pulse",
+    )
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
@@ -577,10 +599,13 @@ private fun ConversationOrb(
             modifier = Modifier
                 .size(sphere)
                 .graphicsLayer {
-                    val live = if (phase == ConversationPhase.Listening) {
-                        sqrt(level.value.coerceIn(0f, 1f))
-                    } else 0f
-                    val scale = if (animate) breathe + live * 0.012f else 1f
+                    val live = when (phase) {
+                        ConversationPhase.Listening -> sqrt(level.value.coerceIn(0f, 1f))
+                        ConversationPhase.Speaking -> speakPulse
+                        else -> 0f
+                    }
+                    // 8% swell at full level — the old 1.2% was invisible.
+                    val scale = if (animate) breathe + live * 0.08f else 1f
                     scaleX = scale
                     scaleY = scale
                 }
@@ -601,9 +626,12 @@ private fun ConversationOrb(
                 val cy = size.height / 2f
                 // Reduced motion freezes the drift at a readable cloud band.
                 val t = (if (reduceMotion) 0.14f else drift) * 6.2831853f
-                val energy = if (phase == ConversationPhase.Listening) {
-                    0.35f + 0.65f * sqrt(level.value.coerceIn(0f, 1f))
-                } else 0.35f
+                val energy = when (phase) {
+                    ConversationPhase.Listening ->
+                        0.35f + 0.65f * sqrt(level.value.coerceIn(0f, 1f))
+                    ConversationPhase.Speaking -> 0.35f + 0.65f * speakPulse
+                    else -> 0.35f
+                }
 
                 // 1. Sky: blue at the top, pale through the middle, lavender
                 // at the bottom. The Canvas clip gives the sphere its edge.
@@ -662,11 +690,17 @@ private fun ConversationOrb(
                     style = Stroke(width = r * 0.018f),
                 )
 
-                // 5. Feather the outer 3% into the black screen.
+                // 5. Feather the outer 3% into the themed backdrop so the
+                //    sphere's edge melts into paper (light) or ink (dark)
+                //    instead of leaving a black-on-paper halo.
                 val mid = Offset(cx, cy)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colorStops = FEATHER_STOPS,
+                        colorStops = arrayOf(
+                            0.00f to Color.Transparent,
+                            0.97f to Color.Transparent,
+                            1.00f to orbBackdrop,
+                        ),
                         center = mid,
                         radius = r,
                     ),

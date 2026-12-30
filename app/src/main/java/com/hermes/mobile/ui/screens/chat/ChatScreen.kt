@@ -1773,6 +1773,7 @@ fun ChatScreen(
                 handsFree = true
                 startHandsFreeDictation(
                     context = context,
+                    preferServerStt = vm.connectionStatus.value == ConnectionStatus.CONNECTED,
                     transcribe = { b64 -> vm.transcribeVoice(b64) },
                     onPartial = { text -> inputText = text },
                     onFinal = { text ->
@@ -1849,6 +1850,7 @@ fun ChatScreen(
         val silenceTracker = WakeDictationTracker()
         startHandsFreeDictation(
             context = context,
+            preferServerStt = vm.connectionStatus.value == ConnectionStatus.CONNECTED,
             transcribe = { b64 -> vm.transcribeVoice(b64) },
             onPartial = { text ->
                 if (text.isNotBlank()) silenceTracker.onSpeech()
@@ -2649,6 +2651,7 @@ fun ChatScreen(
                     handsFree = true
                     startHandsFreeDictation(
                         context = context,
+                        preferServerStt = vm.connectionStatus.value == ConnectionStatus.CONNECTED,
                         transcribe = { b64 -> vm.transcribeVoice(b64) },
                         onPartial = { text -> inputText = text },
                         onFinal = { text ->
@@ -2965,6 +2968,7 @@ private val handsFreeHandler = android.os.Handler(android.os.Looper.getMainLoope
 // restart loops instead of spinning forever.
 private var handsFreeErrors = 0
 private const val HANDS_FREE_MAX_ERRORS = 6
+private const val HANDS_FREE_MAX_SILENT_RESTARTS = 4
 // One-shot fallback with no speech must not hold the mic forever.
 private const val FALLBACK_ONESHOT_TIMEOUT_MS = 15_000L
 
@@ -3004,8 +3008,12 @@ private fun startHandsFreeDictation(
     onError: (String) -> Unit,
     stopAfterFirst: Boolean = false,
     silenceTracker: WakeDictationTracker? = null,
+    preferServerStt: Boolean = false,
 ) {
-    if (!android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
+    // The OEM SpeechRecognizer beeps on every activation on many devices and
+    // its silence handling restarts aggressively; when the gateway is
+    // connected, prefer the proven VoiceCapture + server STT path instead.
+    if (preferServerStt || !android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
         startFallbackDictation(transcribe, onFinal, onError, stopAfterFirst = stopAfterFirst)
         return
     }
@@ -3030,6 +3038,20 @@ private fun startHandsFreeDictation(
             } catch (_: Exception) {
             }
         }
+        // Some voice services ack an activation then time out silently. A
+        // fixed 400 ms restart turns that into an endless beep loop; back off
+        // and cap instead.
+        var silentRestarts = 0
+        fun scheduleSilentRestart() {
+            silentRestarts++
+            if (!handsFreeActive) return
+            if (silentRestarts > HANDS_FREE_MAX_SILENT_RESTARTS) {
+                stopHandsFreeDictation()
+                onError("Voice kept timing out — the speech service is not hearing audio")
+                return
+            }
+            handsFreeHandler.postDelayed(restart, minOf(400L * (1 shl silentRestarts), 3_200L))
+        }
         recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
             override fun onReadyForSpeech(params: android.os.Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -3045,6 +3067,7 @@ private fun startHandsFreeDictation(
                     ?.firstOrNull()
                     ?.takeIf { it.isNotBlank() }
                     ?.let { text ->
+                        silentRestarts = 0
                         silenceTracker?.onSpeech()
                         onPartial(text)
                     }
@@ -3057,6 +3080,7 @@ private fun startHandsFreeDictation(
                     ?.firstOrNull()
                     .orEmpty()
                 if (text.isNotBlank()) {
+                    silentRestarts = 0
                     silenceTracker?.onSpeech()
                     onFinal(text)
                 } else if (silenceTracker != null) {
@@ -3066,7 +3090,7 @@ private fun startHandsFreeDictation(
                         stopHandsFreeDictation()
                         onError(WakeDictationTracker.STOPPED_LABEL)
                     } else {
-                        handsFreeHandler.postDelayed(restart, 400)
+                        scheduleSilentRestart()
                     }
                     return
                 }
@@ -3093,7 +3117,7 @@ private fun startHandsFreeDictation(
                             stopHandsFreeDictation()
                             onError(WakeDictationTracker.STOPPED_LABEL)
                         } else {
-                            handsFreeHandler.postDelayed(restart, 400)
+                            scheduleSilentRestart()
                         }
                         return
                     }
@@ -3101,9 +3125,13 @@ private fun startHandsFreeDictation(
                     onError(speechErrorText(error))
                     return
                 }
-                // Silence, busy, client and network failures are all normal
-                // between utterances on some devices — restart, but give up
-                // after repeated failures so a dead service cannot spin.
+                if (isSilentSpeechError(error)) {
+                    scheduleSilentRestart()
+                    return
+                }
+                // Busy, client and network failures are all normal between
+                // utterances on some devices — restart, but give up after
+                // repeated failures so a dead service cannot spin.
                 handsFreeErrors++
                 if (handsFreeErrors > HANDS_FREE_MAX_ERRORS) {
                     handsFreeActive = false

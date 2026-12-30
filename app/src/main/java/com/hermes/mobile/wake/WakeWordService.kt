@@ -240,7 +240,17 @@ class WakeWordService : Service() {
     }
 
     private fun setVoiceActive(active: Boolean) {
-        if (active) pause(WakePauseReason.VoiceScreen) else resume(WakePauseReason.VoiceScreen)
+        if (active) {
+            pause(WakePauseReason.VoiceScreen)
+        } else {
+            // A wake consumed on this screen left the run WaitingForTurn;
+            // the conversation WAS that turn. Without this the listener
+            // stays parked and every later wake is silently dropped.
+            if (controller.currentState() == WakeRunState.WaitingForTurn) {
+                controller.turnFinished()
+            }
+            resume(WakePauseReason.VoiceScreen)
+        }
     }
 
     private fun setAppForeground(foreground: Boolean) {
