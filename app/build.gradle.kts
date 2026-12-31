@@ -37,8 +37,8 @@ android {
         applicationId = "com.hermes.mobile"
         minSdk = 26
         targetSdk = 34
-        versionCode = 147
-        versionName = "0.1.47"
+        versionCode = 148
+        versionName = "0.1.48"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
