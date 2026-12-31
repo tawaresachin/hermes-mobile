@@ -40,7 +40,7 @@ is published for manual verification; the app does not check it.
 |----------|--------|--------------------|-------------|
 | <a href="docs/gifs/07-terminal.gif"><img src="docs/gifs/07-terminal.gif" width="180" height="400" alt="Terminal"></a> | <a href="docs/gifs/08-kanban.gif"><img src="docs/gifs/08-kanban.gif" width="180" height="400" alt="Kanban"></a> | <a href="docs/gifs/09-settings-detail.gif"><img src="docs/gifs/09-settings-detail.gif" width="180" height="400" alt="Settings in detail"></a> | <a href="docs/assets/hermes-mobile-demo.gif"><img src="docs/assets/hermes-mobile-demo.gif" width="180" height="400" alt="Walkthrough: home, sessions and settings"></a> |
 
-*These are screen recordings of the release APK (v0.1.43) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming). The Terminal clip predates the v0.1.45 soft-keyboard fix, so it only shows connecting to the gateway shell — typing into the terminal works now.*
+*These are screen recordings of the release APK (v0.1.48) running in an emulator against a live gateway. Chat includes picking a model; Kanban includes creating a task (deleted again after filming).*
 
 <p align="center"><img src="docs/assets/divider.svg" width="900" alt=""></p>
 
