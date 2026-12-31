@@ -1259,6 +1259,7 @@ class ChatViewModel @Inject constructor(
                             _errorMessage.value = "Upload failed — check the connection and try again"
                         } finally {
                             tempFile?.delete()
+                            attachment.localPath?.let { java.io.File(it).delete() }
                         }
                     }
                     // No attachments (or every upload failed): send the text
@@ -1543,7 +1544,8 @@ data class PendingAttachment(
     val uri: android.net.Uri,
     val fileName: String,
     val mimeType: String,
-    val attachType: String  // "image", "video", "audio", "file"
+    val attachType: String,  // "image", "video", "audio", "file"
+    val localPath: String? = null  // cache copy from the share sheet; deleted after send/remove
 )
 
 @OptIn(
@@ -1644,8 +1646,38 @@ fun ChatScreen(
     var handsFree by remember { mutableStateOf(false) }
     var pendingHandsFree by remember { mutableStateOf(false) }
     var pendingAttachments by remember { mutableStateOf<List<PendingAttachment>>(emptyList()) }
-    fun addPendingAttachment(a: PendingAttachment) { pendingAttachments = pendingAttachments + a }
-    fun clearPendingAttachments() { pendingAttachments = emptyList() }
+    fun addPendingAttachment(a: PendingAttachment) {
+        if (pendingAttachments.size >= 5) {
+            vm.setError("Up to 5 files at once")
+            a.localPath?.let { java.io.File(it).delete() }
+            return
+        }
+        if (pendingAttachments.none { it.uri == a.uri }) {
+            pendingAttachments = pendingAttachments + a
+        }
+    }
+    fun clearPendingAttachments() {
+        pendingAttachments.forEach { it.localPath?.let { p -> java.io.File(p).delete() } }
+        pendingAttachments = emptyList()
+    }
+    // Shared content handed off by the Android share sheet.
+    val shareVersion = com.hermes.mobile.ChatNav.shareVersion
+    LaunchedEffect(shareVersion) {
+        val draft = com.hermes.mobile.ChatNav.pendingShare ?: return@LaunchedEffect
+        com.hermes.mobile.ChatNav.pendingShare = null
+        if (draft.text.isNotBlank()) {
+            inputText = if (inputText.isBlank()) draft.text else inputText.trimEnd() + "\n" + draft.text
+        }
+        draft.attachments.forEach { a ->
+            addPendingAttachment(PendingAttachment(
+                uri = a.uri,
+                fileName = a.fileName,
+                mimeType = a.mimeType,
+                attachType = a.attachType,
+                localPath = a.localPath
+            ))
+        }
+    }
     // Image awaiting annotation in the markup editor (Cursor-style visual
     // direction — draw on the photo before the agent sees it).
     var markupTarget by remember { mutableStateOf<PendingAttachment?>(null) }
@@ -2679,7 +2711,10 @@ fun ChatScreen(
             },
             onAttach = { showAttachSheet = true },
             pendingAttachments = pendingAttachments,
-            onRemoveAttachment = { attachment -> pendingAttachments = pendingAttachments.filter { it != attachment } },
+            onRemoveAttachment = { attachment ->
+                attachment.localPath?.let { java.io.File(it).delete() }
+                pendingAttachments = pendingAttachments.filter { it != attachment }
+            },
             onMarkup = { pendingAttachments.firstOrNull()?.let { markupTarget = it } },
             isStreaming = isStreaming,
             showEmojiPicker = showEmojiPicker,
@@ -2708,7 +2743,7 @@ fun ChatScreen(
                 onDismiss = { markupTarget = null },
                 onSend = { flattenedFile ->
                     markupTarget = null
-                    pendingAttachments = emptyList()
+                    clearPendingAttachments()
                     vm.sendMarkedImage(inputText.trim(), flattenedFile, pendingReply)
                 }
             )

@@ -556,7 +556,7 @@ class RunController @Inject constructor(
 
         // Notify (backgrounded) + drop the "is typing…" watcher.
         if (clean.isNotBlank() && failed == null) {
-            ResponseWatcherService.notifyReady(context, sid, clean, turn.query)
+            ResponseWatcherService.notifyReady(context, sid, clean, turn.query, api.getBaseUrl())
         }
         ResponseWatcherService.stop(context)
     }
