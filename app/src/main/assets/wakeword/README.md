@@ -17,8 +17,8 @@ openWakeWord: https://github.com/dscripka/openWakeWord (Apache-2.0)
 pyopen-wakeword: https://github.com/rhasspy/pyopen-wakeword (Apache-2.0)
 
 The preprocessing port must match `OpenWakeWordFeatures.process_streaming`
-and `OpenWakeWord.process_streaming` from pyopen-wakeword exactly; see
-`docs/HEY_HERMES_WAKE_WORD_PLAN.md`. Identical model files alone do not imply
+and `OpenWakeWord.process_streaming` from pyopen-wakeword exactly.
+Identical model files alone do not imply
 identical scores across inference engines or platforms.
 
 Fixture SHA-256: positive `d60f5c99e6643b514b19342d533d73c3e4a41f0fe4ceb9335f93f4a3cc26e2e4`;
