@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import java.util.UUID
 import javax.inject.Inject
@@ -227,43 +228,74 @@ class HermesRepository @Inject constructor(
     /** Replace local rows with the server transcript. Empty/unreachable
      * server result → keep local (a fresh session's 0-row list must not
      * wipe a draft conversation the run engine will persist shortly). */
+    private data class HistoryPaging(val nextCursor: String?, val hasMore: Boolean)
+
+    private val historyPaging = java.util.concurrent.ConcurrentHashMap<String, HistoryPaging>()
+    private val historyLoadMutex = kotlinx.coroutines.sync.Mutex()
+
+    /** True while the current session has older pages on the gateway. */
+    fun historyHasMore(sessionId: String): Boolean =
+        historyPaging[sessionId]?.hasMore == true
+
     private suspend fun refreshTranscriptFromServer(localId: String, serverId: String) {
-        val msgs = apiService.fetchSessionMessages(serverId) ?: return
-        if (msgs.isEmpty()) return
-        importRows(localId, msgs)
+        val page = apiService.fetchSessionMessagesPage(serverId) ?: return
+        historyPaging[localId] = HistoryPaging(page.nextCursor, page.hasMore)
+        if (page.messages.isEmpty()) return
+        importRows(localId, page.messages)
     }
 
-    /** Download + persist the full server transcript for `sessionId`.
+    /** Fetch the next older page (before the cursor) and prepend its rows
+     * without touching newer local rows. Returns true when a page was applied. */
+    suspend fun loadOlderMessages(sessionId: String): Boolean = historyLoadMutex.withLock {
+        val serverId = serverIdOrSelf(sessionId) ?: return@withLock false
+        val current = historyPaging[sessionId] ?: return@withLock false
+        val cursor = current.nextCursor?.takeIf { current.hasMore } ?: return@withLock false
+        val page = apiService.fetchSessionMessagesPage(serverId, beforeCursor = cursor)
+            ?: return@withLock false
+        val older = toMessages(sessionId, page.messages)
+        val existing = messageDao.getMessagesOnce(sessionId)
+        val seen = existing.map { Triple(it.role, it.content, it.timestamp) }.toHashSet()
+        val fresh = older.filter { Triple(it.role, it.content, it.timestamp) !in seen }
+        for (msg in fresh) messageDao.insertMessage(msg)
+        historyPaging[sessionId] = HistoryPaging(page.nextCursor, page.hasMore)
+        true
+    }
+
+    private fun toMessages(sessionId: String, msgs: List<org.json.JSONObject>): List<Message> {
+        val rows = ArrayList<Message>(msgs.size)
+        for (m in msgs) {
+            val role = when (m.optString("role")) {
+                "user" -> MessageRole.USER
+                "assistant" -> MessageRole.ASSISTANT
+                else -> continue
+            }
+            val content = m.optString("content")
+            if (content.isBlank()) continue
+            // Server timestamps are epoch SECONDS (float) — optLong
+            // would read them as garbage; convert explicitly.
+            val tsSec = m.optDouble("timestamp", 0.0)
+            val ts = if (tsSec > 1_000_000_000.0) (tsSec * 1000).toLong()
+                     else System.currentTimeMillis()
+            rows.add(
+                Message(
+                    sessionId = sessionId,
+                    role = role,
+                    content = content,
+                    timestamp = ts,
+                    tokens = m.optLong("token_count", 0L),
+                    status = if (role == MessageRole.USER) MessageStatus.READ else null,
+                )
+            )
+        }
+        return rows
+    }
+
+    /** Download + persist one server transcript page for `sessionId`.
      * Rows are inserted in chronological order; assistant/user only
      * (system + tool rows are server plumbing, not conversation). */
     private suspend fun importRows(sessionId: String, msgs: List<org.json.JSONObject>) {
         try {
-            val rows = ArrayList<Message>(msgs.size)
-            for (m in msgs) {
-                val role = when (m.optString("role")) {
-                    "user" -> MessageRole.USER
-                    "assistant" -> MessageRole.ASSISTANT
-                    else -> continue
-                }
-                val content = m.optString("content")
-                if (content.isBlank()) continue
-                // Server timestamps are epoch SECONDS (float) — optLong
-                // would read them as garbage; convert explicitly.
-                val tsSec = m.optDouble("timestamp", 0.0)
-                val ts = if (tsSec > 1_000_000_000.0) (tsSec * 1000).toLong()
-                         else System.currentTimeMillis()
-                rows.add(
-                    Message(
-                        sessionId = sessionId,
-                        role = role,
-                        content = content,
-                        timestamp = ts,
-                        tokens = m.optLong("token_count", 0L),
-                        status = if (role == MessageRole.USER) MessageStatus.READ else null,
-                    )
-                )
-            }
-            messageDao.replaceSessionMessages(sessionId, rows)
+            messageDao.replaceSessionMessages(sessionId, toMessages(sessionId, msgs))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -817,6 +849,13 @@ class HermesRepository @Inject constructor(
 
     suspend fun claimDevice(baseUrl: String, code: String, deviceName: String) =
         apiService.claimDevice(baseUrl, code, deviceName)
+
+    fun saveDeviceId(deviceId: String) = apiService.saveDeviceId(deviceId)
+    fun getDeviceId(): String = apiService.getDeviceId()
+    suspend fun listDevices() = apiService.listDevices()
+    suspend fun revokeDevice(deviceId: String) = apiService.revokeDevice(deviceId)
+    suspend fun fetchPluginVersion(): String? = apiService.fetchPluginVersion()
+    fun openEventSocket(listener: okhttp3.WebSocketListener) = apiService.openEventSocket(listener)
 
     fun getBaseUrl(): String = apiService.getBaseUrl()
 

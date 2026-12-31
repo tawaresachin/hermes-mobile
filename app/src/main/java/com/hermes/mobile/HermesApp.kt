@@ -66,11 +66,12 @@ class HermesApp : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader {
-        val client = OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .addInterceptor(authInterceptor)
-            .build()
+        val client = com.hermes.mobile.network.GatewayClients.build(
+            context = this,
+            auth = authInterceptor,
+            connectSeconds = 30,
+            readSeconds = 60,
+        )
         return ImageLoader.Builder(this)
             .okHttpClient(client)
             .crossfade(true)

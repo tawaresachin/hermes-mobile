@@ -11,6 +11,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import com.hermes.mobile.data.RealtimeEvents
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -50,6 +52,14 @@ class KanbanViewModel @Inject constructor(
 
     init {
         refreshMode(showLoading = true)
+        viewModelScope.launch {
+            RealtimeEvents.events.collect { type ->
+                if (type == "kanban-task-changed" && _state.value.mode.enabled) {
+                    loadBoard(silent = true)
+                    _state.value.detail?.task?.id?.let { refreshDetail(it) }
+                }
+            }
+        }
     }
 
     fun refreshMode(showLoading: Boolean = false) {

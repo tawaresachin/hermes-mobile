@@ -33,9 +33,20 @@ object ShareIntentParser {
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     )
 
+    private val BARE_URL = Regex("^https?://\\S+$")
+
     fun isAllowedMime(raw: String?): Boolean {
         val mime = raw?.substringBefore(';')?.trim()?.lowercase() ?: return false
-        return mime == "text/plain" || mime.startsWith("image/") || mime in DOCUMENT_MIMES
+        return mime == "text/plain" || mime.startsWith("image/") ||
+            mime.startsWith("video/") || mime in DOCUMENT_MIMES
+    }
+
+    /** A bare URL share becomes a markdown link so shared browser links read
+     * as a labelled link in chat. */
+    fun normalizeText(text: String): String {
+        val clean = text.trim()
+        if (clean.isEmpty()) return ""
+        return if (BARE_URL.matches(clean) && !clean.contains("](")) "[$clean]($clean)" else clean
     }
 
     fun attachTypeFor(mime: String): String = when {
@@ -69,7 +80,7 @@ object ShareIntentParser {
         if (resolved.any { !isAllowedMime(it) }) {
             return ShareParseResult.Invalid("Unsupported file type")
         }
-        val cleanText = text?.trim().orEmpty()
+        val cleanText = normalizeText(text.orEmpty())
         if (cleanText.isBlank() && files.isEmpty()) return ShareParseResult.Empty
         return ShareParseResult.Valid(
             text = cleanText,

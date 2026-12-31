@@ -65,6 +65,7 @@ object ChatNav {
     var pendingSessionId: String? by androidx.compose.runtime.mutableStateOf(null)
     var pendingShare: com.hermes.mobile.ui.screens.share.SharedDraft? by androidx.compose.runtime.mutableStateOf(null)
     var shareVersion: Int by androidx.compose.runtime.mutableIntStateOf(0)
+    var pendingNewChat: Boolean by androidx.compose.runtime.mutableStateOf(false)
 
     fun deliverShare(draft: com.hermes.mobile.ui.screens.share.SharedDraft) {
         ShareNav.discard(pendingShare)
@@ -75,6 +76,12 @@ object ChatNav {
 
 object VoiceNav {
     var pendingNewSession: Boolean by androidx.compose.runtime.mutableStateOf(false)
+}
+
+/** One-shot app-level navigation requests (shortcuts, 401 banner). */
+object AppNav {
+    var pendingRoute: String? by androidx.compose.runtime.mutableStateOf(null)
+    var openQrVersion: Int by androidx.compose.runtime.mutableIntStateOf(0)
 }
 
 /** One-shot task delivery from a Kanban notification. */
@@ -175,6 +182,38 @@ fun MainNavigation(
         }
         ChatNav.deliverShare(draft)
         openChat(navController, null)
+    }
+
+    // App shortcuts / 401 banner: one-shot routes from MainActivity.
+    LaunchedEffect(AppNav.pendingRoute, isLoggedIn) {
+        val route = AppNav.pendingRoute ?: return@LaunchedEffect
+        AppNav.pendingRoute = null
+        when (route) {
+            "chat_new" -> {
+                if (!isLoggedIn) {
+                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                } else {
+                    ChatNav.pendingSessionId = null
+                    ChatNav.pendingNewChat = true
+                    navController.navigate(Screen.Chat.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+            "voice" -> navController.navigate(Screen.Voice.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            "terminal" -> navController.navigate(Screen.Terminal.route) {
+                launchSingleTop = true
+            }
+            "settings" -> navController.navigate(Screen.Settings.route) {
+                launchSingleTop = true
+            }
+        }
     }
 
     // Deep link from a Kanban notification: open the dedicated board + task.

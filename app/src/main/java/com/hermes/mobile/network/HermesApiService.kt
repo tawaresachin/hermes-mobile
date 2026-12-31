@@ -76,13 +76,14 @@ class HermesApiService @Inject constructor(
             val base = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_BASE_URL, null) ?: return null
             val authInterceptor = AuthInterceptor(context)
-            val client = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(300, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .callTimeout(360, TimeUnit.SECONDS)
-                .addInterceptor(authInterceptor)
-                .build()
+            val client = GatewayClients.build(
+                context = context,
+                auth = authInterceptor,
+                connectSeconds = 30,
+                readSeconds = 300,
+                writeSeconds = 30,
+                callSeconds = 360,
+            )
             return base to client
         }
 
@@ -106,6 +107,7 @@ class HermesApiService @Inject constructor(
         /** Gateway attachment cap is 25 MB; downloads refuse anything bigger. */
         const val MAX_ATTACHMENT_DOWNLOAD_BYTES = 30_000_000L
         private const val KEY_DARK_THEME = "dark_theme"
+        private const val KEY_DEVICE_ID = "paired_device_id"
     }
 
     // ── Theme persistence (unchanged) ──
@@ -254,15 +256,9 @@ class HermesApiService @Inject constructor(
 
 
     private val client by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(300, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            // Bound the whole call as well: four independent requests without
-            // a ceiling could previously spin for ~22 minutes on a hung route.
-            .callTimeout(360, TimeUnit.SECONDS)
-            .addInterceptor(authInterceptor)
-            .build()
+        // Bound the whole call as well: four independent requests without a
+        // ceiling could previously spin for ~22 minutes on a hung route.
+        GatewayClients.build(context, authInterceptor)
     }
 
     private val prefs: SharedPreferences
@@ -271,11 +267,14 @@ class HermesApiService @Inject constructor(
     /** Bare client for unauthenticated pairing claims: never attaches the old
      * gateway key, even when the new server happens to share the same host. */
     private val claimClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build()
+        GatewayClients.build(
+            context = context,
+            auth = null,
+            connectSeconds = 15,
+            readSeconds = 30,
+            writeSeconds = 30,
+            callSeconds = 60,
+        )
     }
 
     // ── Server URL persistence ──
@@ -441,15 +440,7 @@ class HermesApiService @Inject constructor(
 
     /** Create an OkHttpClient with AuthInterceptor for external use (e.g. TerminalScreen).
      *  The client will automatically attach Bearer token to requests. */
-    fun createHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(300, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(360, TimeUnit.SECONDS)
-            .addInterceptor(authInterceptor)
-            .build()
-    }
+    fun createHttpClient(): OkHttpClient = GatewayClients.build(context, authInterceptor)
 
     /** Claim a one-time pairing code for a per-device token. This call is
      * unauthenticated by design and uses [claimClient], so an old API key is
@@ -492,6 +483,112 @@ class HermesApiService @Inject constructor(
             throw e
         } catch (e: IOException) {
             throw DeviceClaimException(0, e.message ?: "Could not reach the gateway to pair")
+        }
+    }
+
+    // ─── Live event socket (plugin >= 0.1.0) ───
+
+    private val wsClient by lazy {
+        GatewayClients.build(
+            context = context,
+            auth = authInterceptor,
+            connectSeconds = 15,
+            readSeconds = 0,
+            writeSeconds = 15,
+            callSeconds = 0,
+        )
+    }
+
+    suspend fun fetchPluginVersion(): String? {
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() } ?: return null
+        return withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url("$baseUrl/api/audio/health")
+                    .get()
+                    .build()
+                wsClient.newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return@withContext null
+                    val body = resp.body?.string() ?: return@withContext null
+                    JSONObject(body).optString("plugin_version").takeIf { it.isNotBlank() }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                com.hermes.mobile.DiagLog.w("EVENTS", "health probe error: ${e.javaClass.simpleName}: ${e.message}")
+                null
+            }
+        }
+    }
+
+    fun openEventSocket(listener: okhttp3.WebSocketListener): okhttp3.WebSocket? {
+        val baseUrl = (config ?: getConfig())?.baseUrl?.takeIf { it.isNotBlank() } ?: return null
+        // OkHttp upgrades an http(s) URL to a WebSocket itself; ws:// URLs
+        // are not valid HttpUrl values.
+        val url = "${baseUrl.trimEnd('/')}/api/mobile/events".toHttpUrlOrNull() ?: return null
+        return wsClient.newWebSocket(Request.Builder().url(url).build(), listener)
+    }
+
+    // ─── Paired device management (gateway-key scoped routes) ───
+
+    /** Remember the device id returned by pairing so Settings can mark
+     * "this device" and clear local state when it is revoked. */
+    fun saveDeviceId(deviceId: String) {
+        if (deviceId.isBlank()) return
+        prefs.edit().putString(KEY_DEVICE_ID, deviceId).apply()
+    }
+
+    fun getDeviceId(): String = prefs.getString(KEY_DEVICE_ID, "").orEmpty()
+
+    private fun Request.Builder.withGatewayKey(): Request.Builder {
+        val key = config?.apiKey?.takeIf { it.isNotBlank() }
+        if (key != null) header("Authorization", "Bearer $key")
+        return this
+    }
+
+    suspend fun listDevices(): FetchResult<JSONObject> {
+        val baseUrl = (config ?: getConfig())?.baseUrl ?: return FetchResult(null, 0)
+        return withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url("$baseUrl/api/mobile/devices")
+                    .get()
+                    .withGatewayKey()
+                    .build()
+                client.newCall(request).execute().use { resp ->
+                    val body = resp.body?.string()
+                    FetchResult(body?.let { JSONObject(it) }, resp.code)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                FetchResult(null, 0)
+            }
+        }
+    }
+
+    suspend fun revokeDevice(deviceId: String): FetchResult<JSONObject> {
+        val baseUrl = (config ?: getConfig())?.baseUrl ?: return FetchResult(null, 0)
+        return withContext(Dispatchers.IO) {
+            try {
+                val url = "$baseUrl/api/mobile/devices".toHttpUrlOrNull()
+                    ?.newBuilder()
+                    ?.addPathSegment(deviceId)
+                    ?.build() ?: return@withContext FetchResult(null, 0)
+                val request = Request.Builder()
+                    .url(url)
+                    .delete()
+                    .withGatewayKey()
+                    .build()
+                client.newCall(request).execute().use { resp ->
+                    val body = resp.body?.string()
+                    FetchResult(body?.let { JSONObject(it) }, resp.code)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                FetchResult(null, 0)
+            }
         }
     }
 
@@ -1805,30 +1902,64 @@ class HermesApiService @Inject constructor(
         catch (_: Exception) { null }
     }
 
-    suspend fun fetchSessionMessages(sessionId: String): List<JSONObject>? {
-        val baseUrl = config?.baseUrl ?: return null
+    /** One page of a session transcript. [nextCursor] walks older rows;
+     * [hasMore] is false when the gateway says the transcript start is reached. */
+    data class MessagesPage(
+        val messages: List<JSONObject>,
+        val nextCursor: String?,
+        val hasMore: Boolean,
+    )
+
+    suspend fun fetchSessionMessagesPage(
+        sessionId: String,
+        beforeCursor: String? = null,
+        limit: Int = 200,
+    ): MessagesPage? {
+        val baseUrl = (config ?: getConfig())?.baseUrl ?: return null
         return withContext(Dispatchers.IO) {
             try {
-                val request = Request.Builder()
-                    // Explicit high limit: the server default truncates long
-                    // transcripts (open-on-sync would silently show partial
-                    // history for big sessions). Server clamps to its max.
-                    .url("$baseUrl/api/sessions/$sessionId/messages?limit=10000")
-                    .get()
-                    .build()
-                val response = client.newCall(request).execute()
-                response.use { resp ->
-                    if (!resp.isSuccessful) return@withContext null
-                    val body = resp.body?.string() ?: return@withContext null
-                    // Hermes api_server wraps the list: {object:"list", data:[...]}.
-                    // Accept a bare array too (legacy/other servers).
-                    val arr = if (body.trimStart().startsWith("[")) JSONArray(body)
-                        else JSONObject(body).optJSONArray("data") ?: return@withContext null
-                    buildList {
-                        for (i in 0 until arr.length()) {
-                            add(arr.getJSONObject(i))
+                val url = "$baseUrl/api/sessions/$sessionId/messages".toHttpUrlOrNull()
+                    ?.newBuilder()
+                    ?.addQueryParameter("order", "latest")
+                    ?.addQueryParameter("limit", limit.toString())
+                    ?.addQueryParameter("include_compacted", "true")
+                    ?.apply {
+                        if (!beforeCursor.isNullOrBlank()) {
+                            addQueryParameter("before_cursor", beforeCursor)
                         }
                     }
+                    ?.build() ?: return@withContext null
+                val request = Request.Builder().url(url).get().build()
+                client.newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return@withContext null
+                    val body = resp.body?.string() ?: return@withContext null
+                    val trimmed = body.trimStart()
+                    if (trimmed.startsWith("[")) {
+                        // Legacy bare-array servers have no pagination envelope.
+                        val arr = JSONArray(body)
+                        val rows = buildList {
+                            for (i in 0 until arr.length()) {
+                                arr.optJSONObject(i)?.let { add(it) }
+                            }
+                        }
+                        return@withContext MessagesPage(rows, null, false)
+                    }
+                    val json = JSONObject(body)
+                    val arr = json.optJSONArray("data") ?: return@withContext null
+                    val rows = buildList {
+                        for (i in 0 until arr.length()) {
+                            arr.optJSONObject(i)?.let { add(it) }
+                        }
+                    }
+                    val pagination = json.optJSONObject("pagination")
+                    val nextCursor = pagination?.let { p ->
+                        if (p.has("next_cursor") && !p.isNull("next_cursor")) {
+                            p.optString("next_cursor").takeIf { it.isNotBlank() }
+                        } else null
+                    }
+                    val hasMore = pagination?.optBoolean("has_more", false) == true &&
+                        nextCursor != null
+                    MessagesPage(rows, nextCursor, hasMore)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -1837,6 +1968,10 @@ class HermesApiService @Inject constructor(
             }
         }
     }
+
+    /** Latest page only. Kept for callers that just need recent rows. */
+    suspend fun fetchSessionMessages(sessionId: String): List<JSONObject>? =
+        fetchSessionMessagesPage(sessionId)?.messages
 
     // ─── Diag log upload (production support) ───
     // Ships the on-device diag.log to the bridge, which stores it under

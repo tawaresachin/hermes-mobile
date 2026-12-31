@@ -199,10 +199,12 @@ class AuthInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
+        val scheme = originalRequest.url.scheme.lowercase()
         // Pairing validates the host, but a config can reach prefs by other
         // paths. Enforce the same private-host rule at the HTTP choke point so
-        // a bearer token or SOUL body never rides cleartext to a public host.
-        if (originalRequest.url.scheme.equals("http", ignoreCase = true) &&
+        // a bearer token or SOUL body never rides cleartext (or ws://) to a
+        // public host.
+        if ((scheme == "http" || scheme == "ws") &&
             !ServerHostGuard.isTrustedHttpHost(originalRequest.url.host)
         ) {
             throw IOException("Cleartext gateway traffic is limited to private hosts")
@@ -215,9 +217,13 @@ class AuthInterceptor @Inject constructor(
 
         // Get the auth token via the shared credential-store policy
         val authToken = readCredential()
+        val explicitAuth = originalRequest.header("Authorization")
 
-        // Only send auth token when we KNOW the configured host
-        return if (authToken != null && sameServer) {
+        val response = if (sameServer && explicitAuth != null) {
+            // Caller-supplied gateway-key header (e.g. device management routes
+            // that require gateway scope even when a device token is present).
+            chain.proceed(originalRequest)
+        } else if (authToken != null && sameServer) {
             val authenticatedRequest = originalRequest.newBuilder()
                 .header("Authorization", "Bearer $authToken")
                 .build()
@@ -225,5 +231,10 @@ class AuthInterceptor @Inject constructor(
         } else {
             chain.proceed(originalRequest)
         }
+        if (sameServer) {
+            if (response.code == 401) AuthEvents.report401()
+            else if (response.isSuccessful) AuthEvents.clear()
+        }
+        return response
     }
 }

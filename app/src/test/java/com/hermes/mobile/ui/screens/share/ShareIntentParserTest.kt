@@ -78,4 +78,31 @@ class ShareIntentParserTest {
         )
         assertEquals(ShareParseResult.Invalid("Only shared files are supported"), result)
     }
+
+    @Test
+    fun videoShareParsesAsAllowedAttachment() {
+        val result = ShareIntentParser.parse(
+            action = ShareIntentParser.ACTION_SEND,
+            mimeType = "video/mp4",
+            text = null,
+            files = listOf(ShareIntentFile("content://share/v1", "video/mp4")),
+        )
+        assertTrue(result is ShareParseResult.Valid)
+        val valid = result as ShareParseResult.Valid
+        assertEquals("video", valid.files.single().mimeType?.let(ShareIntentParser::attachTypeFor))
+    }
+
+    @Test
+    fun bareUrlBecomesMarkdownLink() {
+        assertEquals(
+            ShareParseResult.Valid("[https://example.com/a](https://example.com/a)", emptyList()),
+            ShareIntentParser.parse(
+                action = ShareIntentParser.ACTION_SEND,
+                mimeType = "text/plain",
+                text = "  https://example.com/a  ",
+                files = emptyList(),
+            ),
+        )
+        assertEquals("hello https://example.com", ShareIntentParser.normalizeText("hello https://example.com"))
+    }
 }

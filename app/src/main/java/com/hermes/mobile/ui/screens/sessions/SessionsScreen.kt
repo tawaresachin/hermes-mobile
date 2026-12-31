@@ -47,8 +47,13 @@ import com.hermes.mobile.data.repository.HermesRepository
 import com.hermes.mobile.ui.components.HermesWatermark
 import com.hermes.mobile.ui.theme.*
 import dagger.hilt.android.lifecycle.HiltViewModel
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -194,6 +199,9 @@ class SessionsViewModel @Inject constructor(
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
+
+    suspend fun loadMessages(sessionId: String): List<com.hermes.mobile.data.model.Message> =
+        repository.getMessagesOnce(sessionId)
 
     fun refresh() {
         viewModelScope.launch {
@@ -432,8 +440,10 @@ fun SessionsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    // Long-press target for the rename dialog
+    // Long-press target: action menu (rename / export) then rename dialog
+    var actionTarget by remember { mutableStateOf<Session?>(null) }
     var renameTarget by remember { mutableStateOf<Session?>(null) }
+    val exportScope = rememberCoroutineScope()
 
     // ── Snackbar event collector ───────────────────────────────
     LaunchedEffect(Unit) {
@@ -532,11 +542,60 @@ fun SessionsScreen(
                     onDeleteSession = viewModel::deleteSession,
                     onArchiveSession = { s -> viewModel.setArchived(s, !s.archived) },
                     onTogglePin = viewModel::togglePin,
-                    onRenameSession = { renameTarget = it },
+                    onRenameSession = { actionTarget = it },
                     drafts = drafts
                 )
             }
         }
+    }
+
+    // Long-press action menu
+    actionTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { actionTarget = null },
+            title = { Text(target.title?.ifBlank { "Untitled" } ?: "Untitled") },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        actionTarget = null
+                        renameTarget = target
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Rename") }
+                    TextButton(onClick = {
+                        actionTarget = null
+                        exportScope.launch {
+                            runCatching {
+                                val messages = viewModel.loadMessages(target.id)
+                                val md = com.hermes.mobile.data.repository.SessionExport.renderMarkdown(target.title, messages)
+                                val file = withContext(Dispatchers.IO) {
+                                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+                                    val safe = (target.title ?: "conversation")
+                                        .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                                        .take(40).ifBlank { "conversation" }
+                                    File(dir, "${safe}_${target.id.take(8)}.md")
+                                        .also { it.writeText(md) }
+                                }
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file,
+                                )
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/markdown"
+                                    putExtra(Intent.EXTRA_SUBJECT, target.title ?: "Conversation")
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(send, "Export conversation"))
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Export as Markdown") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { actionTarget = null }) { Text("Cancel") }
+            },
+        )
     }
 
     // Rename dialog (long-press a session row)

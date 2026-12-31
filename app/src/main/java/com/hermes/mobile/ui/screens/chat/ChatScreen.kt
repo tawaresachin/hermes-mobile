@@ -193,6 +193,30 @@ class ChatViewModel @Inject constructor(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    // ── Cursor-paged history (older pages load when scrolling up) ──
+    private val _hasMoreHistory = MutableStateFlow(false)
+    val hasMoreHistory: StateFlow<Boolean> = _hasMoreHistory.asStateFlow()
+    private val _loadingOlder = MutableStateFlow(false)
+    val loadingOlder: StateFlow<Boolean> = _loadingOlder.asStateFlow()
+
+    fun loadOlderMessages() {
+        val sid = _sessionId.value ?: return
+        if (_loadingOlder.value || !_hasMoreHistory.value) return
+        _loadingOlder.value = true
+        viewModelScope.launch {
+            try {
+                repository.loadOlderMessages(sid)
+                _hasMoreHistory.value = repository.historyHasMore(sid)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep the cursor; the next scroll can retry.
+            } finally {
+                _loadingOlder.value = false
+            }
+        }
+    }
+
     // ── Initialisation ──
     private var messageJob: Job? = null
     private var initJob: Job? = null
@@ -473,6 +497,7 @@ class ChatViewModel @Inject constructor(
         try {
             val session = repository.createSession()
             _sessionId.value = session.id
+            _hasMoreHistory.value = false
             restoreSessionModel(session.id)
             observeMessages(session.id)
             observeLiveTurn(session.id)
@@ -509,6 +534,7 @@ class ChatViewModel @Inject constructor(
             }
             observeMessages(sessionId)
             val warm = repository.resumeSession(sessionId) // warm cache
+            _hasMoreHistory.value = repository.historyHasMore(sessionId)
             // Seed the context meter from the last persisted turn so the
             // bar shows usage the moment the session opens, not only after
             // the next reply.
@@ -1581,6 +1607,8 @@ fun ChatScreen(
     var wakeTurnPending by remember { mutableStateOf(false) }
     val serverCommands by vm.serverCommands.collectAsState()
     val queuedIds by vm.queuedIds.collectAsState()
+    val hasMoreHistory by vm.hasMoreHistory.collectAsState()
+    val loadingOlder by vm.loadingOlder.collectAsState()
     val connectionStatus by vm.connectionStatus.collectAsState()
     val toolCalls by vm.toolCalls.collectAsState()
     val errorMessage by vm.errorMessage.collectAsState()
@@ -1695,6 +1723,21 @@ fun ChatScreen(
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index -> userScrolledAway = index > 2 }
+    }
+    // Infinite scroll upward: when the oldest visible row reaches the visual
+    // top (largest index in reverseLayout), fetch the previous cursor page.
+    LaunchedEffect(listState, hasMoreHistory, loadingOlder) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            info.totalItemsCount > 0 && last >= info.totalItemsCount - 3
+        }
+            .distinctUntilChanged()
+            .collect { nearTop ->
+                if (nearTop && userScrolledAway && hasMoreHistory && !loadingOlder) {
+                    vm.loadOlderMessages()
+                }
+            }
     }
     val scope = rememberCoroutineScope()
     // ── Model picker state ──
@@ -1962,6 +2005,13 @@ fun ChatScreen(
         val pending = com.hermes.mobile.ChatNav.pendingSessionId
         com.hermes.mobile.ChatNav.pendingSessionId = null // consume
         vm.initSession(pending)
+    }
+    val pendingNewChat = com.hermes.mobile.ChatNav.pendingNewChat
+    LaunchedEffect(pendingNewChat) {
+        if (pendingNewChat) {
+            com.hermes.mobile.ChatNav.pendingNewChat = false
+            vm.newChat()
+        }
     }
 
 
@@ -2462,6 +2512,40 @@ fun ChatScreen(
                                 isDark = LocalDarkTheme.current
                             )
                         } // Column (date pill + bubble) — reverseLayout, no flip
+                    }
+                    // Visual top of the reversed list: loading / start marker.
+                    if (messages.isNotEmpty() && (loadingOlder || !hasMoreHistory)) {
+                        item(key = "history_top") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = HermesSpacing.sm),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (loadingOlder) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(HermesSpacing.xs)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Text(
+                                            "Loading older messages…",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        "Beginning of conversation",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

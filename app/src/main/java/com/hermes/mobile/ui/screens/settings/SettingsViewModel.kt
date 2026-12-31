@@ -6,6 +6,7 @@ import java.util.Locale
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hermes.mobile.AppNav
 import com.hermes.mobile.data.model.ConnectionStatus
 import com.hermes.mobile.data.model.ServerConfig
 import com.hermes.mobile.data.repository.HermesRepository
@@ -87,6 +88,31 @@ data class CapabilitiesState(
             mcpServers.status == CapabilitySectionStatus.LOADED &&
             projects.status == CapabilitySectionStatus.LOADED &&
             skills.status == CapabilitySectionStatus.LOADED
+}
+
+@Immutable
+data class PairedDevice(
+    val id: String,
+    val name: String,
+    val createdAt: String = "",
+    val lastSeen: String = "",
+    val isCurrent: Boolean = false,
+)
+
+private fun parseDevices(body: JSONObject?, currentId: String): List<PairedDevice> {
+    val arr = body?.takeIf { it.optBoolean("ok", false) }?.optJSONArray("devices")
+        ?: return emptyList()
+    return (0 until arr.length()).mapNotNull { i ->
+        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+        val id = o.optString("id").ifBlank { return@mapNotNull null }
+        PairedDevice(
+            id = id,
+            name = o.optString("name").ifBlank { "Device" },
+            createdAt = o.optString("created_at"),
+            lastSeen = o.optString("last_seen"),
+            isCurrent = currentId.isNotBlank() && id == currentId,
+        )
+    }
 }
 
 @Immutable
@@ -217,6 +243,11 @@ data class SettingsUiState(
     val kanbanError: String? = null,
     // Encryption status (M6) — shows warning when using plaintext storage
     val encryptionStatus: EncryptionStatus = EncryptionStatus.Available,
+    // Paired devices (D3)
+    val devices: List<PairedDevice> = emptyList(),
+    val devicesLoading: Boolean = false,
+    val devicesLoaded: Boolean = false,
+    val devicesError: String? = null,
 )
 
 @HiltViewModel
@@ -1260,6 +1291,7 @@ class SettingsViewModel @Inject constructor(
                 repository.saveConfig(candidate)
                 val connected = repository.checkConnectionRaw(candidate)
                 if (connected) {
+                    repository.saveDeviceId(claimed.deviceId)
                     if (previous?.baseUrl != normalizedUrl) clearServerScopedState()
                     _uiState.update {
                         it.copy(
@@ -1388,6 +1420,68 @@ class SettingsViewModel @Inject constructor(
             return
         }
         testConnection()
+    }
+
+    // ─── Paired devices (D3) ───────────────────────────────────────────────
+
+    fun loadDevices() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(devicesLoading = true, devicesError = null) }
+            val res = try { repository.listDevices() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { FetchResult<JSONObject>(null, 0) }
+            val o = res.body
+            if (o != null && o.optBoolean("ok", false)) {
+                _uiState.update {
+                    it.copy(
+                        devices = parseDevices(o, repository.getDeviceId()),
+                        devicesLoading = false,
+                        devicesLoaded = true,
+                        devicesError = null,
+                    )
+                }
+            } else {
+                val status = res.status
+                val msg = o?.optString("error")?.ifBlank { null } ?: when (status) {
+                    403 -> "Listing devices needs the gateway API key (re-scan the pairing QR)."
+                    401 -> "Gateway rejected the credential — re-pair this device."
+                    404 -> "This gateway plugin is older than 0.1.0 — update the plugin."
+                    0 -> "Could not reach the gateway."
+                    else -> "Could not list devices (HTTP $status)."
+                }
+                _uiState.update {
+                    it.copy(devicesLoading = false, devicesLoaded = true, devicesError = msg)
+                }
+            }
+        }
+    }
+
+    fun revokeDevice(deviceId: String) {
+        viewModelScope.launch {
+            val res = try { repository.revokeDevice(deviceId) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { FetchResult<JSONObject>(null, 0) }
+            val body = res.body
+            val ok = res.status in 200..299 && (body == null || body.optBoolean("ok", true))
+            if (!ok) {
+                _uiState.update {
+                    it.copy(devicesError = body?.optString("error")?.ifBlank { null }
+                        ?: "Could not revoke device (HTTP ${res.status}).")
+                }
+                return@launch
+            }
+            val wasCurrent = deviceId == repository.getDeviceId()
+            if (wasCurrent) {
+                logout()
+                AppNav.openQrVersion++
+                AppNav.pendingRoute = "settings"
+                _uiState.update { it.copy(devices = emptyList(), devicesLoaded = false, devicesError = null) }
+            } else {
+                _uiState.update { st ->
+                    st.copy(devices = st.devices.filterNot { it.id == deviceId }, devicesError = null)
+                }
+            }
+        }
     }
 
     // ─── Kanban mode (agent-side board + dispatcher) ───────────────────────

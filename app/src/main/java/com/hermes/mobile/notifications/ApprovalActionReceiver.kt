@@ -7,6 +7,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.hermes.mobile.MainActivity
 import com.hermes.mobile.data.runs.RunController
 import com.hermes.mobile.network.HermesApiService
+import com.hermes.mobile.security.AppLock
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ class ApprovalActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ResponseWatcherService.ACTION_APPROVAL_CHOICE) return
+        if (AppLock.isEnabled(context)) return
         val sessionId = intent.getStringExtra(ResponseWatcherService.EXTRA_SESSION_ID).orEmpty()
         val runId = intent.getStringExtra(ResponseWatcherService.EXTRA_RUN_ID).orEmpty()
         val requestId = intent.getStringExtra(ResponseWatcherService.EXTRA_REQUEST_ID).orEmpty()

@@ -21,6 +21,8 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import com.hermes.mobile.MainActivity
 import com.hermes.mobile.R
+import com.hermes.mobile.security.AppLock
+import com.hermes.mobile.security.LockPolicy
 
 /**
  * Foreground service that runs while a response is generating.
@@ -92,6 +94,7 @@ class ResponseWatcherService : Service() {
                 .setOnlyAlertOnce(true)
                 .setWhen(now)
                 .setShowWhen(true)
+                .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(this)))
                 .setContentIntent(pi)
                 .build()
         }
@@ -221,9 +224,9 @@ class ResponseWatcherService : Service() {
                 .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
                 .setContentText(text)
-                // Chat text must not surface over a secure lockscreen
-                // (PRIVATE = shown unlocked, hidden on secure lock).
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                // Chat text must not surface over a secure lockscreen; when
+                // app lock is on, hide notification content entirely.
+                .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(context)))
                 .setSubText(if (query.isNotBlank()) "Re: " + query.replace("\n", " ").take(60) + "\u2026" else null)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
                 .setAutoCancel(true)
@@ -231,7 +234,11 @@ class ResponseWatcherService : Service() {
                 .setWhen(now)
                 .setShowWhen(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-            if (sessionId.isNotBlank() && baseUrl.isNotBlank()) {
+            if (LockPolicy.allowReplyAction(
+                    AppLock.isEnabled(context),
+                    sessionId.isNotBlank() && baseUrl.isNotBlank(),
+                )
+            ) {
                 val remoteInput = RemoteInput.Builder(NotificationReply.KEY).setLabel("Reply").build()
                 val replyPi = PendingIntent.getBroadcast(
                     context, 20 + (sessionId.hashCode() and 0xFFFF),
@@ -286,7 +293,7 @@ class ResponseWatcherService : Service() {
                 .setColor(0xFF0088CC.toInt())
                 .setContentTitle("Hermes")
                 .setContentText("Reply sent")
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(context)))
                 .setOngoing(false)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi)
@@ -312,7 +319,7 @@ class ResponseWatcherService : Service() {
                 .setColor(0xFFFF3B30.toInt())
                 .setContentTitle("Reply not sent")
                 .setContentText(reason)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(context)))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -361,7 +368,8 @@ class ResponseWatcherService : Service() {
             val label = { c: String -> mapOf(
                 "once" to "Once", "session" to "Session",
                 "always" to "Always", "deny" to "Deny")[c] ?: c.replaceFirstChar { it.uppercase() } }
-            val actions = shown.map { c ->
+            val lockEnabled = AppLock.isEnabled(context)
+            val actions = if (!LockPolicy.allowNotificationActions(lockEnabled)) emptyList() else shown.map { c ->
                 val extra = Intent(ACTION_APPROVAL_CHOICE).apply {
                     setPackage(context.packageName)
                     putExtra(EXTRA_SESSION_ID, sessionId)
@@ -381,7 +389,7 @@ class ResponseWatcherService : Service() {
                 .setColor(0xFFE5A100.toInt())
                 .setContentTitle("Hermes needs your approval")
                 .setContentText(command.take(120).ifBlank { description.take(120) })
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(context)))
                 .setStyle(NotificationCompat.BigTextStyle()
                     .bigText(listOf(command, description).filter { it.isNotBlank() }.joinToString("\n")))
                 .setAutoCancel(true)

@@ -10,4 +10,6 @@
     <cache-path name="camera" path="camera/" />
     <!-- Self-update APK downloads handed to the system installer. -->
     <cache-path name="updates" path="updates/" />
+    <!-- Exported conversations (Markdown) shared via ACTION_SEND. -->
+    <cache-path name="exports" path="exports/" />
 </paths>

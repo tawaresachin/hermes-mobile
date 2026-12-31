@@ -170,6 +170,9 @@ dependencies {
     // Encrypted storage for secrets (tokens, device credentials)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
+    // Biometric / device-credential app lock
+    implementation("androidx.biometric:biometric:1.1.0")
+
     // Audio
     implementation("androidx.media:media:1.7.0")
 

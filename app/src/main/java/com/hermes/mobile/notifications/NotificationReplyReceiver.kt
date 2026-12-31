@@ -7,6 +7,8 @@ import androidx.core.app.RemoteInput
 import com.hermes.mobile.data.local.SessionDao
 import com.hermes.mobile.data.runs.RunController
 import com.hermes.mobile.network.HermesApiService
+import com.hermes.mobile.security.AppLock
+import com.hermes.mobile.security.LockPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,7 @@ class NotificationReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_REPLY) return
         val app = context.applicationContext
+        if (LockPolicy.ignoreReplyReceiver(AppLock.isEnabled(app))) return
         val sessionId = intent.getStringExtra(ResponseWatcherService.EXTRA_SESSION_ID).orEmpty()
         val capturedBaseUrl = intent.getStringExtra(ResponseWatcherService.EXTRA_BASE_URL).orEmpty()
         if (sessionId.isBlank()) return

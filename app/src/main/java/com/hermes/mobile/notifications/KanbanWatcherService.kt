@@ -15,17 +15,27 @@ import com.hermes.mobile.MainActivity
 import com.hermes.mobile.network.PollBackoff
 import com.hermes.mobile.R
 import com.hermes.mobile.data.repository.HermesRepository
+import com.hermes.mobile.security.AppLock
+import com.hermes.mobile.security.LockPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.channels.Channel
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
+import com.hermes.mobile.data.RealtimeEvents
+import com.hermes.mobile.network.PluginVersion
 import javax.inject.Inject
 
 /**
@@ -49,6 +59,9 @@ class KanbanWatcherService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
+    private var eventsJob: Job? = null
+    private var eventSocket: WebSocket? = null
+    private val pollKick = Channel<Unit>(Channel.CONFLATED)
 
     private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
@@ -60,11 +73,17 @@ class KanbanWatcherService : Service() {
         if (loopJob?.isActive != true) {
             loopJob = scope.launch { pollLoop() }
         }
+        if (eventsJob?.isActive != true) {
+            eventsJob = scope.launch { eventsLoop() }
+        }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        runCatching { eventSocket?.close(1000, "service stopped") }
+        eventSocket = null
         loopJob?.cancel()
+        eventsJob?.cancel()
         scope.cancel()
         stopForeground(true)
         super.onDestroy()
@@ -107,7 +126,91 @@ class KanbanWatcherService : Service() {
                 // Offline / gateway restart: retry with backoff.
             }
             failures = PollBackoff.nextFailureCount(failures, succeeded = succeeded)
-            delay(PollBackoff.nextDelay(failures, POLL_MS, POLL_MAX_MS))
+            // A pushed kanban-task-changed event wakes the poll immediately;
+            // otherwise the backoff delay still bounds the poll interval.
+            val waitMs = PollBackoff.nextDelay(failures, POLL_MS, POLL_MAX_MS)
+            withTimeoutOrNull(waitMs) { pollKick.receive() }
+        }
+    }
+
+    /** Optional live channel: used only when the gateway plugin is >= 0.1.0.
+     * Polling stays active as the automatic fallback on any socket failure. */
+    private suspend fun eventsLoop() {
+        var failures = 0
+        while (scope.isActive) {
+            val version = try { repository.fetchPluginVersion() } catch (e: Exception) {
+                com.hermes.mobile.DiagLog.w("EVENTS", "plugin version probe failed: ${e.message}")
+                null
+            }
+            if (!PluginVersion.atLeast(version, "0.1.0")) {
+                delay(60_000)
+                continue
+            }
+            val closed = CompletableDeferred<Boolean>()
+            var opened = false
+            val socket = repository.openEventSocket(object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    opened = true
+                    failures = 0
+                    com.hermes.mobile.DiagLog.i("EVENTS", "Live event socket connected")
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    handleEvent(text)
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    closed.complete(false)
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    closed.complete(true)
+                }
+            })
+            if (socket == null) {
+                delay(30_000)
+                continue
+            }
+            eventSocket = socket
+            val failed = closed.await()
+            eventSocket = null
+            failures = if (failed) PollBackoff.nextFailureCount(failures, succeeded = false) else 0
+            if (opened && failed) {
+                com.hermes.mobile.DiagLog.w("EVENTS", "Live event socket dropped; falling back to polling")
+            }
+            delay(PollBackoff.nextDelay(failures, 1_000L, 60_000L))
+        }
+    }
+
+    private fun handleEvent(text: String) {
+        val event = try { JSONObject(text) } catch (_: Exception) { return }
+        val type = event.optString("type")
+        val sessionId = event.optString("session_id")
+        when (type) {
+            "turn-completed" -> if (sessionId.isNotBlank()) {
+                ResponseWatcherService.notifyReady(
+                    this, sessionId, "Response ready", "", repository.getBaseUrl()
+                )
+            }
+            "approval-requested" -> if (sessionId.isNotBlank()) {
+                ResponseWatcherService.notifyApproval(
+                    context = this,
+                    sessionId = sessionId,
+                    command = "Approval requested",
+                    description = "Open Hermes to approve or deny",
+                    choices = emptyList(),
+                    runId = "",
+                    requestId = event.optString("approval_id"),
+                )
+            }
+            "kanban-task-changed" -> {
+                pollKick.trySend(Unit)
+                RealtimeEvents.emit("kanban-task-changed")
+            }
+            "session-created" -> scope.launch {
+                runCatching { repository.syncAllSessionsFromServer() }
+                RealtimeEvents.emit("session-created")
+            }
         }
     }
 
@@ -153,6 +256,7 @@ class KanbanWatcherService : Service() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
+            .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(this)))
             .setContentIntent(taskIntent(taskId))
             .setPriority(
                 if (action) NotificationCompat.PRIORITY_HIGH
@@ -190,6 +294,7 @@ class KanbanWatcherService : Service() {
         .setContentText("Watching for task updates")
         .setOngoing(true)
         .setSilent(true)
+        .setVisibility(LockPolicy.visibilityFor(AppLock.isEnabled(this)))
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setContentIntent(taskIntent(""))
         .build()
