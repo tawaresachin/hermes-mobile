@@ -47,7 +47,6 @@ import com.hermes.mobile.wake.WakeWordPrefs
 import com.hermes.mobile.wake.WakeWordService
 import com.hermes.mobile.notifications.KanbanWatcherService
 import com.hermes.mobile.AppNav
-import com.hermes.mobile.network.AuthEvents
 import com.hermes.mobile.security.AppLock
 import com.hermes.mobile.security.PinStore
 import com.hermes.mobile.ui.components.HermesWatermark
@@ -71,7 +70,6 @@ fun SettingsScreen(
     val chatFontManual by viewModel.chatFontManual.collectAsState()
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    val authFailure by AuthEvents.failure.collectAsState()
     var appLockEnabled by remember { mutableStateOf(AppLock.isEnabled(context)) }
     val canAuthenticate = remember { AppLock.canAuthenticate(context) }
     val pinHost = remember(uiState.baseUrl) {
@@ -372,30 +370,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-                authFailure?.let {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(top = HermesSpacing.sm),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Server rejected the API key — re-pair.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = {
-                                AuthEvents.clear()
-                                showQrDialog = true
-                            }) { Text("Re-pair") }
-                        }
-                    }
-                }
-
                 // Server URL field (no refresh icon here)
                 OutlinedTextField(
                     value = uiState.baseUrl,
@@ -604,7 +578,7 @@ fun SettingsScreen(
                     title = "App Lock",
                     subtitle = when {
                         !canAuthenticate -> "Set a screen lock or biometrics first"
-                        appLockEnabled -> "Biometric / PIN required when opening"
+                        appLockEnabled -> "Biometric or PIN on open"
                         else -> "Off — app opens directly"
                     },
                     checked = appLockEnabled,
@@ -617,7 +591,7 @@ fun SettingsScreen(
                 )
                 if (appLockEnabled) {
                     Text(
-                        "When locked, notification content is hidden and notification reply/approval buttons are disabled.",
+                        "Hides notification previews and actions while locked.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = HermesSpacing.xs)
@@ -626,16 +600,16 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(HermesSpacing.sm))
                 val isHttps = uiState.baseUrl.startsWith("https://", ignoreCase = true)
                 Text(
-                    "Certificate pin",
+                    "Certificate Pin",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     when {
-                        !isHttps -> "Applies to HTTPS connections; this gateway uses private http://."
-                        pinHost == null -> "Enter the gateway URL to check pinning."
-                        storedPin != null -> "Pinned for $pinHost (issuer certificate)."
-                        else -> "Not pinned yet — pins on the next successful connection."
+                        !isHttps -> "Needs an https:// gateway URL."
+                        pinHost == null -> "Enter the gateway URL."
+                        storedPin != null -> "Pinned for $pinHost."
+                        else -> "Not pinned — pins on next connection."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -656,7 +630,7 @@ fun SettingsScreen(
                         ) {
                             Column(Modifier.padding(10.dp)) {
                                 Text(
-                                    "Server certificate changed for $pinHost.",
+                                    "Certificate changed for $pinHost.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -685,7 +659,7 @@ fun SettingsScreen(
             SettingsSection("Devices") {
                 if (!uiState.isLoggedIn) {
                     Text(
-                        "Connect to your gateway to manage paired devices.",
+                        "Connect to manage paired devices.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -695,12 +669,22 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Paired devices",
+                            "Paired Devices",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = { viewModel.loadDevices() }) { Text("Refresh") }
+                        IconButton(
+                            onClick = { viewModel.loadDevices() },
+                            modifier = Modifier.size(32.dp).minimumInteractiveComponentSize()
+                        ) {
+                            Icon(
+                                Icons.Filled.RestartAlt,
+                                contentDescription = "Refresh devices",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                     uiState.devicesError?.let { err ->
                         Text(
@@ -728,9 +712,11 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                val sub = listOf(device.lastSeen, device.createdAt)
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(" · ")
+                                val sub = when {
+                                    device.lastSeen.isNotBlank() -> "Last seen ${device.lastSeen}"
+                                    device.createdAt.isNotBlank() -> "Added ${device.createdAt}"
+                                    else -> ""
+                                }
                                 if (sub.isNotBlank()) {
                                     Text(
                                         sub,
@@ -741,13 +727,24 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            TextButton(onClick = { revokeTarget = device }) { Text("Revoke") }
+                            IconButton(
+                                onClick = { revokeTarget = device },
+                                modifier = Modifier.size(36.dp).minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = if (device.isCurrent)
+                                        "Revoke this device" else "Revoke ${device.name}",
+                                    tint = ErrorRed.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                     if (uiState.devicesLoaded && !uiState.devicesLoading &&
                         uiState.devices.isEmpty() && uiState.devicesError == null) {
                         Text(
-                            "No paired devices returned.",
+                            "No paired devices.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1188,8 +1185,8 @@ fun SettingsScreen(
             text = {
                 Text(
                     if (target.isCurrent)
-                        "This revokes this device. You will be signed out and need to pair again."
-                    else "This device will lose access to your gateway."
+                        "You will be signed out and need to pair again."
+                    else "It will lose access to your gateway."
                 )
             },
             confirmButton = {

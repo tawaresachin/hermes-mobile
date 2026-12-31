@@ -99,6 +99,14 @@ data class PairedDevice(
     val isCurrent: Boolean = false,
 )
 
+/** Format the plugin's epoch-seconds device timestamps ("created_at" /
+ * "last_seen") as a readable local date-time; blank/invalid becomes "". */
+internal fun formatDeviceTimestamp(epochSeconds: Double): String {
+    if (!epochSeconds.isFinite() || epochSeconds <= 0.0) return ""
+    return java.text.SimpleDateFormat("d MMM yyyy, HH:mm", Locale.US)
+        .format(java.util.Date((epochSeconds * 1000.0).toLong()))
+}
+
 private fun parseDevices(body: JSONObject?, currentId: String): List<PairedDevice> {
     val arr = body?.takeIf { it.optBoolean("ok", false) }?.optJSONArray("devices")
         ?: return emptyList()
@@ -108,8 +116,8 @@ private fun parseDevices(body: JSONObject?, currentId: String): List<PairedDevic
         PairedDevice(
             id = id,
             name = o.optString("name").ifBlank { "Device" },
-            createdAt = o.optString("created_at"),
-            lastSeen = o.optString("last_seen"),
+            createdAt = formatDeviceTimestamp(o.optDouble("created_at", 0.0)),
+            lastSeen = formatDeviceTimestamp(o.optDouble("last_seen", 0.0)),
             isCurrent = currentId.isNotBlank() && id == currentId,
         )
     }
@@ -1306,6 +1314,7 @@ class SettingsViewModel @Inject constructor(
                             errorDetail = null,
                         )
                     }
+                    loadDevices()
                 } else {
                     if (previous != null) repository.saveConfig(previous) else repository.clearSavedConnection()
                     val msg = "Paired, but the gateway health check failed — pairing was not saved."
@@ -1395,6 +1404,7 @@ class SettingsViewModel @Inject constructor(
                         )
                     )
                     _uiState.update { it.copy(isLoggedIn = true) }
+                    loadDevices()
                 }
             } catch (e: Exception) {
                 val errorMsg = e.message ?: "Unknown error"
