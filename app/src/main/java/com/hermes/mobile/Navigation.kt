@@ -190,7 +190,9 @@ fun MainNavigation(
             // Terminal owns the whole screen (its own find/copy toolbar
             // sits at the bottom); the app's bottom nav would only steal
             // vertical space and overlap the WebView.
-            if (!isImeVisible && currentDestination?.route != Screen.Terminal.route) {
+            // Unpaired users get the FirstTimeLoginGate, not tabs: the bar
+            // only appears once an account is connected.
+            if (isLoggedIn && !isImeVisible && currentDestination?.route != Screen.Terminal.route) {
                 HermesBottomNavigationBar(
                     screens = bottomNavScreens,
                     currentDestination = currentDestination,

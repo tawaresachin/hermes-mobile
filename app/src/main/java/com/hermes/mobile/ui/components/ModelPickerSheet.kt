@@ -139,6 +139,14 @@ fun ModelPickerSheetWithContext(
         modifier = Modifier.fillMaxHeight(0.85f)
     ) {
         Column(modifier = Modifier.padding(horizontal = HermesSpacing.lg)) {
+            // M3 default OFF colors (outline thumb on surfaceVariant track) are
+            // two pale beiges that vanish on the paper sheet in light theme;
+            // keep the thumb readable and brand the checked state for both.
+            val pickerSwitchColors = SwitchDefaults.colors(
+                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedThumbColor = HermesPrimary,
+                checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -157,7 +165,8 @@ fun ModelPickerSheetWithContext(
                 Switch(
                     checked = global,
                     onCheckedChange = { global = it },
-                    modifier = Modifier.padding(start = HermesSpacing.xs)
+                    modifier = Modifier.padding(start = HermesSpacing.xs),
+                    colors = pickerSwitchColors
                 )
             }
             Spacer(modifier = Modifier.height(HermesSpacing.sm))
@@ -170,16 +179,14 @@ fun ModelPickerSheetWithContext(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.weight(1f))
                 Switch(
                     checked = showAllModels,
                     onCheckedChange = { setViewMode(it) },
                     modifier = Modifier
                         .padding(start = HermesSpacing.xs)
                         .semantics { contentDescription = "All Models mode" },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = HermesPrimary,
-                        checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
-                    )
+                    colors = pickerSwitchColors
                 )
             }
             Spacer(modifier = Modifier.height(HermesSpacing.sm))

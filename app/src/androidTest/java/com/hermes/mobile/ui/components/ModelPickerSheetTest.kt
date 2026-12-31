@@ -1,6 +1,6 @@
 package com.hermes.mobile.ui.components
 
-import androidx.compose.material3.MaterialTheme
+import com.hermes.mobile.ui.theme.HermesMobileTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOn
@@ -54,7 +54,7 @@ class ModelPickerSheetTest {
 
     private fun render() {
         composeRule.setContent {
-            MaterialTheme {
+            HermesMobileTheme {
                 ModelPickerSheetWithContext(
                     context = context,
                     availableModels = listOf(agnes, other),
@@ -122,7 +122,7 @@ class ModelPickerSheetTest {
         favoritesStore.clearAll()
         val open = mutableStateOf(true)
         composeRule.setContent {
-            MaterialTheme {
+            HermesMobileTheme {
                 if (open.value) {
                     ModelPickerSheetWithContext(
                         context = context,
