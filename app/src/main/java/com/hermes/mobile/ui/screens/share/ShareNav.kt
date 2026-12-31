@@ -25,6 +25,7 @@ object ShareNav {
     var version by mutableIntStateOf(0)
 
     fun publish(draft: SharedDraft) {
+        discard(pending)
         pending = draft
         version++
     }
@@ -33,5 +34,11 @@ object ShareNav {
         val draft = pending
         pending = null
         return draft
+    }
+
+    fun discard(draft: SharedDraft?) {
+        draft?.attachments?.forEach {
+            runCatching { java.io.File(it.localPath).delete() }
+        }
     }
 }

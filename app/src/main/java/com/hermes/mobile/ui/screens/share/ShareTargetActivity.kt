@@ -70,7 +70,11 @@ class ShareTargetActivity : ComponentActivity() {
                 ShareNav.publish(SharedDraft(parsed.text, attachments))
                 startActivity(
                     Intent(this@ShareTargetActivity, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        )
                     }
                 )
                 finish()
@@ -104,6 +108,7 @@ class ShareTargetActivity : ComponentActivity() {
     ): List<SharedAttachment>? {
         SharedAttachmentStore.cleanupExpired(context)
         val copied = mutableListOf<SharedAttachment>()
+        var totalCopied = 0L
         for (file in files) {
             val uri = Uri.parse(file.uri)
             val mime = file.mimeType ?: return null
@@ -119,7 +124,8 @@ class ShareTargetActivity : ComponentActivity() {
                             val n = input.read(buf)
                             if (n < 0) break
                             total += n
-                            if (total > ShareIntentParser.MAX_FILE_BYTES) return@use false
+                            if (total > ShareIntentParser.MAX_FILE_BYTES ||
+                                totalCopied + total > ShareIntentParser.MAX_TOTAL_BYTES) return@use false
                             output.write(buf, 0, n)
                         }
                         true
@@ -130,6 +136,7 @@ class ShareTargetActivity : ComponentActivity() {
                     copied.forEach { File(it.localPath).delete() }
                     return null
                 }
+                totalCopied += outFile.length()
                 val providerUri = FileProvider.getUriForFile(
                     context,
                     "${context.packageName}.fileprovider",

@@ -53,7 +53,7 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                     ResponseWatcherService.notifyReplyFailed(app, sessionId, "Hermes is already working in that chat.")
                     return@launch
                 }
-                ResponseWatcherService.notifyReplyAccepted(app, sessionId, text)
+                ResponseWatcherService.notifyReplyAccepted(app, sessionId)
                 runController.startTurn(
                     sessionId = sessionId,
                     query = text,

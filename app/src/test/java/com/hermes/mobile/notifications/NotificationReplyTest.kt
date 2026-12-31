@@ -25,4 +25,10 @@ class NotificationReplyTest {
         assertFalse(NotificationReply.serverMatches("", "https://a.example"))
         assertFalse(NotificationReply.serverMatches("https://a.example", "https://b.example"))
     }
+
+    @Test fun `server match ignores scheme and host case and default port`() {
+        assertTrue(NotificationReply.serverMatches("HTTPS://A.Example:443/", "https://a.example"))
+        assertTrue(NotificationReply.serverMatches("HTTP://A.example:80/api/", "http://a.example/api"))
+        assertFalse(NotificationReply.serverMatches("https://a.example:8443", "https://a.example"))
+    }
 }

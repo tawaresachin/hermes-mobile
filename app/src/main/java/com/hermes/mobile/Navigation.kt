@@ -67,6 +67,7 @@ object ChatNav {
     var shareVersion: Int by androidx.compose.runtime.mutableIntStateOf(0)
 
     fun deliverShare(draft: com.hermes.mobile.ui.screens.share.SharedDraft) {
+        ShareNav.discard(pendingShare)
         pendingShare = draft
         shareVersion++
     }
@@ -192,6 +193,7 @@ fun MainNavigation(
     // the user signs out — an already-open screen must not stay usable.
     LaunchedEffect(isLoggedIn, currentDestination) {
         if (!isLoggedIn) {
+            ShareNav.discard(ChatNav.pendingShare)
             ChatNav.pendingShare = null
             val route = currentDestination?.route
             if (route == Screen.Chat.route || route == Screen.Voice.route ||
@@ -322,6 +324,7 @@ fun MainNavigation(
                     // Gate shown — the pending session id must NOT survive
                     // for the next account/session (stale-session bug).
                     ChatNav.pendingSessionId = null
+                    ShareNav.discard(ChatNav.pendingShare)
                     ChatNav.pendingShare = null
                     SignInRequired(
                         feature = "Chat",

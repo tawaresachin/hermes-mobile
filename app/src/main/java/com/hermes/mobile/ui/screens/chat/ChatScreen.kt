@@ -1654,6 +1654,8 @@ fun ChatScreen(
         }
         if (pendingAttachments.none { it.uri == a.uri }) {
             pendingAttachments = pendingAttachments + a
+        } else {
+            a.localPath?.let { java.io.File(it).delete() }
         }
     }
     fun clearPendingAttachments() {

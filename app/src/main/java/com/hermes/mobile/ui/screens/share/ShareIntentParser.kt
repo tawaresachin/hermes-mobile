@@ -21,6 +21,7 @@ object ShareIntentParser {
     const val ACTION_SEND_MULTIPLE = "android.intent.action.SEND_MULTIPLE"
     const val MAX_FILES = 5
     const val MAX_FILE_BYTES = 25L * 1024 * 1024
+    const val MAX_TOTAL_BYTES = 50L * 1024 * 1024
 
     private val DOCUMENT_MIMES = setOf(
         "application/pdf",
