@@ -17,6 +17,7 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import com.hermes.mobile.MainActivity
 import com.hermes.mobile.R
@@ -116,6 +117,7 @@ class ResponseWatcherService : Service() {
         const val CHANNEL_ID = "agent_responses"
         const val EXTRA_SESSION_ID = "session_id"
         const val EXTRA_QUERY = "query"
+        const val EXTRA_BASE_URL = "base_url"
         // Approval notification action buttons (see notifyApproval): each button
         // broadcasts ACTION_APPROVAL_CHOICE carrying the session + the choice.
         const val ACTION_APPROVAL_CHOICE = "com.hermes.mobile.ACTION_APPROVAL_CHOICE"
@@ -130,6 +132,9 @@ class ResponseWatcherService : Service() {
         // stopForeground(true), which removes NOTIF_ID_ONGOING by id. Posting
         // the reply there made it flash and disappear the instant stop() ran.
         private const val NOTIF_ID_READY = 1003
+        // "Reply sent" status while a notification-reply turn is running —
+        // separate id so the new turn starting does not cancel it.
+        private const val NOTIF_ID_REPLY_STATUS = 1004
         // Approval prompts are a SEPARATE row: they must survive the typing
         // notification being replaced and outlive the reply (the decision is
         // still pending after the run finishes or fails).
@@ -180,8 +185,12 @@ class ResponseWatcherService : Service() {
         /** Stream finished (or failed). Stop the watcher; if the app is
          *  backgrounded, REPLACE the ongoing notification with the reply
          *  (same id — no stale "is typing…" bubble left behind). */
-        fun notifyReady(context: Context, sessionId: String, preview: String, query: String = "") {
-            if (AppForeground.isForeground) return
+        fun notifyReady(context: Context, sessionId: String, preview: String, query: String = "", baseUrl: String = "") {
+            if (AppForeground.isForeground) {
+                runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_READY) }
+                runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_REPLY_STATUS) }
+                return
+            }
             if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             ensureChannel(context)
             val pi = PendingIntent.getActivity(
@@ -204,7 +213,7 @@ class ResponseWatcherService : Service() {
             val now = System.currentTimeMillis()
             // Telegram-style stacked bubbles: the user's message + Hermes's
             // reply, under the Hermes logo + conversation title + timestamp.
-            val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 // The ACTUAL Hermes logo (same as the ongoing notification) —
                 // the shade shows the real girl image, Telegram-contact style.
                 .setSmallIcon(R.drawable.hermes_notif_icon)
@@ -222,7 +231,25 @@ class ResponseWatcherService : Service() {
                 .setWhen(now)
                 .setShowWhen(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .build()
+            if (sessionId.isNotBlank() && baseUrl.isNotBlank()) {
+                val remoteInput = RemoteInput.Builder(NotificationReply.KEY).setLabel("Reply").build()
+                val replyPi = PendingIntent.getBroadcast(
+                    context, 20 + (sessionId.hashCode() and 0xFFFF),
+                    Intent(context, NotificationReplyReceiver::class.java).apply {
+                        action = NotificationReplyReceiver.ACTION_REPLY
+                        putExtra(EXTRA_SESSION_ID, sessionId)
+                        putExtra(EXTRA_BASE_URL, baseUrl)
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+                builder.addAction(
+                    NotificationCompat.Action.Builder(0, "Reply", replyPi)
+                        .addRemoteInput(remoteInput)
+                        .setAllowGeneratedReplies(true)
+                        .build()
+                )
+            }
+            val notif = builder.build()
             // Stop the ticker BEFORE posting the reply so it can't overwrite
             // it, then replace the ongoing notification IN PLACE (same id).
             readyPosted = true
@@ -238,10 +265,64 @@ class ResponseWatcherService : Service() {
             try {
                 NotificationManagerCompat.from(context).notify(NOTIF_ID_READY, notif)
             } catch (_: SecurityException) { }
+            runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_REPLY_STATUS) }
+        }
+
+        /** Direct reply accepted: show a running row until the reply is ready. */
+        fun notifyReplyAccepted(context: Context, sessionId: String) {
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            ensureChannel(context)
+            readyPosted = true
+            val pi = PendingIntent.getActivity(
+                context, 3,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(EXTRA_SESSION_ID, sessionId)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
+                .setColor(0xFF0088CC.toInt())
+                .setContentTitle("Hermes")
+                .setContentText("Reply sent")
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setOngoing(false)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pi)
+                .build()
+            try { NotificationManagerCompat.from(context).notify(NOTIF_ID_REPLY_STATUS, notif) } catch (_: SecurityException) { }
+        }
+
+        /** Direct reply could not start — never drop it silently. */
+        fun notifyReplyFailed(context: Context, sessionId: String, reason: String) {
+            runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_REPLY_STATUS) }
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            ensureChannel(context)
+            val pi = PendingIntent.getActivity(
+                context, 4,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(EXTRA_SESSION_ID, sessionId)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.hermes_notif_icon)
+                .setColor(0xFFFF3B30.toInt())
+                .setContentTitle("Reply not sent")
+                .setContentText(reason)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build()
+            try { NotificationManagerCompat.from(context).notify(NOTIF_ID_READY, notif) } catch (_: SecurityException) { }
         }
 
         /** Drop the foreground service (success, failure, retry, cancel). */
         fun stop(context: Context) {
+            runCatching { NotificationManagerCompat.from(context).cancel(NOTIF_ID_REPLY_STATUS) }
             context.stopService(Intent(context, ResponseWatcherService::class.java))
         }
 

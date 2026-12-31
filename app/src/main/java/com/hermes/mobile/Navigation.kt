@@ -42,6 +42,7 @@ import com.hermes.mobile.ui.theme.HermesMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
+import com.hermes.mobile.ui.screens.share.ShareNav
 import com.hermes.mobile.notifications.AppForeground
 import com.hermes.mobile.wake.WakeCoordinator
 import com.hermes.mobile.wake.WakeDisposition
@@ -62,6 +63,14 @@ import com.hermes.mobile.wake.WakeWordService
 // can never leak into another account's session (the original bug).
 object ChatNav {
     var pendingSessionId: String? by androidx.compose.runtime.mutableStateOf(null)
+    var pendingShare: com.hermes.mobile.ui.screens.share.SharedDraft? by androidx.compose.runtime.mutableStateOf(null)
+    var shareVersion: Int by androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun deliverShare(draft: com.hermes.mobile.ui.screens.share.SharedDraft) {
+        ShareNav.discard(pendingShare)
+        pendingShare = draft
+        shareVersion++
+    }
 }
 
 object VoiceNav {
@@ -153,6 +162,21 @@ fun MainNavigation(
         }
     }
 
+    // Android share sheet: deliver the pending share to Chat, or first ask
+    // the user to pair when there is no server yet. The draft stays queued
+    // in ShareNav until pairing flips isLoggedIn.
+    val shareVersion = ShareNav.version
+    LaunchedEffect(shareVersion, isLoggedIn) {
+        val draft = ShareNav.consume() ?: return@LaunchedEffect
+        if (!isLoggedIn) {
+            ShareNav.pending = draft
+            navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+            return@LaunchedEffect
+        }
+        ChatNav.deliverShare(draft)
+        openChat(navController, null)
+    }
+
     // Deep link from a Kanban notification: open the dedicated board + task.
     LaunchedEffect(initialKanbanTask, isLoggedIn) {
         if (initialKanbanTask != null && isLoggedIn) {
@@ -169,6 +193,8 @@ fun MainNavigation(
     // the user signs out — an already-open screen must not stay usable.
     LaunchedEffect(isLoggedIn, currentDestination) {
         if (!isLoggedIn) {
+            ShareNav.discard(ChatNav.pendingShare)
+            ChatNav.pendingShare = null
             val route = currentDestination?.route
             if (route == Screen.Chat.route || route == Screen.Voice.route ||
                 route == Screen.Sessions.route || route == Screen.Kanban.route ||
@@ -298,6 +324,8 @@ fun MainNavigation(
                     // Gate shown — the pending session id must NOT survive
                     // for the next account/session (stale-session bug).
                     ChatNav.pendingSessionId = null
+                    ShareNav.discard(ChatNav.pendingShare)
+                    ChatNav.pendingShare = null
                     SignInRequired(
                         feature = "Chat",
                         onGoToSettings = {

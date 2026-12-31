@@ -109,6 +109,8 @@ class RunController @Inject constructor(
         /** Wall-clock start, used to reject a stale transcript tail when a
          * run vanishes before persisting its own reply. */
         val startedAtMs: Long = 0L,
+        /** Server this turn was started against; binds notification replies. */
+        val baseUrl: String = "",
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -211,6 +213,7 @@ class RunController @Inject constructor(
             onAdmitError("Already sending…")
             return
         }
+        val turnBaseUrl = api.getBaseUrl()
         scope.launch {
             // A new attempt invalidates the previous failure for this session.
             admitErrors.remove(sessionId)
@@ -269,7 +272,7 @@ class RunController @Inject constructor(
                 it + (sessionId to LiveTurn(
                     sessionId = sessionId, runId = runId, assistantMsgId = placeholder!!,
                     userMsgId = uid, query = query, model = safeModel, applyTerse = applyTerse,
-                    startedAtMs = System.currentTimeMillis()))
+                    startedAtMs = System.currentTimeMillis(), baseUrl = turnBaseUrl))
             }
             // Ongoing "is typing…" watcher — survives screen changes; the
             // completion path replaces it with the reply notification.
@@ -556,7 +559,7 @@ class RunController @Inject constructor(
 
         // Notify (backgrounded) + drop the "is typing…" watcher.
         if (clean.isNotBlank() && failed == null) {
-            ResponseWatcherService.notifyReady(context, sid, clean, turn.query)
+            ResponseWatcherService.notifyReady(context, sid, clean, turn.query, turn.baseUrl.ifBlank { api.getBaseUrl() })
         }
         ResponseWatcherService.stop(context)
     }
@@ -681,7 +684,7 @@ class RunController @Inject constructor(
                             _turns.update {
                                 it + (sid to LiveTurn(sid, runId, placeholder.id,
                                     userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty(),
-                                    pendingApproval = approval))
+                                    pendingApproval = approval, baseUrl = api.getBaseUrl()))
                             }
                             ResponseWatcherService.start(context, sid, "")
                             attach(sid)
@@ -696,7 +699,8 @@ class RunController @Inject constructor(
                         if (placeholder != null) {
                             _turns.update {
                                 it + (sid to LiveTurn(sid, runId, placeholder.id,
-                                    userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty()))
+                                    userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty(),
+                                    baseUrl = api.getBaseUrl()))
                             }
                             ResponseWatcherService.start(context, sid, "")
                             attach(sid)
@@ -714,7 +718,7 @@ class RunController @Inject constructor(
         val placeholder = messageDao.getMessagesOnce(sid).lastOrNull { it.role == MessageRole.ASSISTANT && it.isStreaming }
             ?: return
         finalizeTurn(
-            LiveTurn(sid, runId, placeholder.id, userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty()),
+            LiveTurn(sid, runId, placeholder.id, userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty(), baseUrl = api.getBaseUrl()),
             output, inTok, outTok, failed)
     }
 
@@ -732,7 +736,7 @@ class RunController @Inject constructor(
         val content = tail?.optString("content", "").orEmpty()
         if (content.isNotBlank()) {
             finalizeTurn(
-                LiveTurn(sid, runId, placeholder.id, userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty()),
+                LiveTurn(sid, runId, placeholder.id, userMsgId = null, query = "", model = api.savedModelForSession(sid).orEmpty(), baseUrl = api.getBaseUrl()),
                 content, 0, 0, null)
         } else {
             // No final answer in the transcript: keep a visible FAILED row
