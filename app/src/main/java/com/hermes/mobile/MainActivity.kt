@@ -107,22 +107,23 @@ class MainActivity : FragmentActivity() {
                     if (AppLock.isEnabled(this) && !unlocked) {
                         AppLockScreen(onUnlock = { promptUnlock() })
                     } else {
-                        Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) {
+                            MainNavigation(
+                                isLoggedIn = apiPaired,
+                                initialSessionId = deepLinkSession,
+                                initialKanbanTask = deepLinkKanban,
+                            )
                             authFailure?.let {
                                 AuthFailureBanner(
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .statusBarsPadding(),
                                     onRepair = {
                                         AuthEvents.clear()
                                         AppNav.pendingRoute = "settings"
                                         AppNav.openQrVersion++
                                     },
                                     onDismiss = { AuthEvents.clear() },
-                                )
-                            }
-                            Box(Modifier.weight(1f)) {
-                                MainNavigation(
-                                    isLoggedIn = apiPaired,
-                                    initialSessionId = deepLinkSession,
-                                    initialKanbanTask = deepLinkKanban,
                                 )
                             }
                         }
@@ -236,7 +237,7 @@ private fun AppLockScreen(onUnlock: () -> Unit) {
             Text("Hermes is locked", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Unlock to view chats and control your agent.",
+                "Unlock to open chats and controls.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -247,11 +248,15 @@ private fun AppLockScreen(onUnlock: () -> Unit) {
 }
 
 @Composable
-private fun AuthFailureBanner(onRepair: () -> Unit, onDismiss: () -> Unit) {
+private fun AuthFailureBanner(
+    modifier: Modifier = Modifier,
+    onRepair: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
