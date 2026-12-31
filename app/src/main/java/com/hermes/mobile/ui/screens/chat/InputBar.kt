@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
@@ -30,6 +31,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -164,34 +166,34 @@ fun InputBar(
                         )
                     }
 
-                    // ── 2. Text field (transparent inside the unified pill) ──
-                    TextField(
+                    // ── 2. Text field (BasicTextField: the pill Row already
+                    // paints background/rounding, so M3 TextField's ~16dp/12dp
+                    // decoration padding was dead space — it also wrapped the
+                    // placeholder to two lines) ──
+                    BasicTextField(
                         value = inputText,
                         onValueChange = onInputChange,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 36.dp, max = 120.dp),
-                        placeholder = {
-                            Text(
-                                text = if (handsFree) "Listening…" else "Message Hermes…",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
-                        },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         ),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = HermesPrimary
-                        ),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        singleLine = false,
+                        cursorBrush = SolidColor(HermesPrimary),
+                        enabled = enabled,
                         maxLines = 4,
-                        enabled = enabled
+                        decorationBox = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (inputText.isEmpty()) {
+                                    Text(
+                                        text = if (handsFree) "Listening…" else "Message Hermes…",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
                     )
 
                     // ── 3. Attach button ──
