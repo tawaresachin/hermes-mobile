@@ -3,6 +3,7 @@ package com.hermes.mobile.ui.components
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -94,7 +95,7 @@ class ModelPickerSheetTest {
         composeRule.onNodeWithContentDescription("All Models mode").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+        composeRule.onNodeWithContentDescription("All Models mode").assertIsOn()
         composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
         composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(0)
     }
@@ -136,14 +137,25 @@ class ModelPickerSheetTest {
         }
         composeRule.onNodeWithContentDescription("All Models mode").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+        composeRule.onNodeWithContentDescription("All Models mode").assertIsOn()
 
         composeRule.runOnIdle { open.value = false }
         composeRule.waitForIdle()
         composeRule.runOnIdle { open.value = true }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Showing: all models (flat)").assertExists()
+        composeRule.onNodeWithContentDescription("All Models mode").assertIsOn()
         composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(1)
         composeRule.onAllNodes(hasText("Other Model")).assertCountEquals(1)
+    }
+
+    @Test
+    fun searchWithNoMatchShowsEmptyRow() {
+        favoritesStore.clearAll()
+        render()
+        composeRule.onNode(hasSetTextAction()).performTextInput("zzz")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("No models match \"zzz\"").assertExists()
+        composeRule.onAllNodes(hasText("Agnes 3.0 Flash")).assertCountEquals(0)
     }
 }

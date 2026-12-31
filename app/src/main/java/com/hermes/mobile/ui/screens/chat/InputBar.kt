@@ -121,7 +121,7 @@ fun InputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = HermesSpacing.sm, vertical = 6.dp)
+                    .padding(horizontal = HermesSpacing.sm, vertical = 2.dp)
                     .clip(MaterialTheme.shapes.extraLarge)
                     .background(
                         if (LocalDarkTheme.current) InputBarDark else InputBarLight

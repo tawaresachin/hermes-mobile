@@ -2,11 +2,13 @@ package com.hermes.mobile.ui.components
 import com.hermes.mobile.ui.theme.HermesSpacing
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -16,11 +18,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hermes.mobile.data.local.FavoriteKeys
@@ -146,7 +150,7 @@ fun ModelPickerSheetWithContext(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "Global",
+                    text = "Global default",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -177,31 +181,52 @@ fun ModelPickerSheetWithContext(
                         checkedTrackColor = HermesPrimary.copy(alpha = 0.5f)
                     )
                 )
-                Spacer(modifier = Modifier.width(HermesSpacing.sm))
-                Text(
-                    text = if (showAllModels) "Showing: all models (flat)" else "Showing: grouped by provider",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
             Spacer(modifier = Modifier.height(HermesSpacing.sm))
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search models…") },
-                leadingIcon = {
-                    Icon(Icons.Outlined.Search, contentDescription = null)
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    focusedBorderColor = HermesPrimary.copy(alpha = 0.5f),
-                    unfocusedBorderColor = Color.Transparent,
+            // Slim search pill: icon + bare text field. The M3 outlined field
+            // reserved 56dp and read as a form, not a filter.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .padding(horizontal = HermesSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.Search, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
-            )
+                Spacer(modifier = Modifier.width(HermesSpacing.sm))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            "Search models…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            if (!modelsLoading && filterText.isNotEmpty() && filteredModels.isEmpty()) {
+                Text(
+                    text = "No models match \"$filterText\"",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = HermesSpacing.lg),
+                    textAlign = TextAlign.Center
+                )
+            }
             Spacer(modifier = Modifier.height(HermesSpacing.sm))
             if (modelsLoading) {
                 Box(
